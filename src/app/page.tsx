@@ -297,7 +297,6 @@ export default async function HomePage() {
       <NowSection section={now} />
 
       <section className="mt-14" aria-labelledby="projects-heading">
-        <SectionHeading id="projects-heading" title="Recent Projects" />
         <GithubActivity snapshot={statsSnapshot} />
 
         {projects.length ? (
