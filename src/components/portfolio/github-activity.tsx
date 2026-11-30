@@ -118,14 +118,50 @@ export function GithubActivity({
 
   return (
     <div className="mt-5">
-      <div role="region" aria-label="GitHub contribution activity">
+      <div className="mb-2 sm:hidden" aria-hidden="true">
         <svg
           style={{ direction: "ltr" }}
           viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
           width="100%"
-          height={CHART_HEIGHT}
+          height={64}
           preserveAspectRatio="none"
           className="block h-auto w-full"
+        >
+          {weeks.flatMap((week, weekIndex) =>
+            week.map((day, dayIndex) => (
+              <rect
+                key={day.key}
+                x={weekIndex * (CELL_SIZE + CELL_GAP)}
+                y={18 + dayIndex * (CELL_SIZE + CELL_GAP)}
+                width={CELL_SIZE}
+                height={CELL_SIZE}
+                rx="2"
+                className={
+                  day.count === null
+                    ? activityLevels[0]
+                    : contributionLevel(day.count, maximum)
+                }
+              />
+            )),
+          )}
+        </svg>
+      </div>
+      <p className="mb-1 text-[10px] text-muted-foreground sm:hidden">
+        Scroll to inspect dates
+      </p>
+      <div
+        dir="rtl"
+        tabIndex={0}
+        role="region"
+        aria-label="GitHub contribution activity. Scroll horizontally to inspect dates."
+        className="overflow-x-auto [scrollbar-width:thin]"
+      >
+        <svg
+          style={{ direction: "ltr" }}
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          width={CHART_WIDTH}
+          height={CHART_HEIGHT}
+          className="block h-auto"
           role="img"
           aria-label={accessibleSummary}
         >
