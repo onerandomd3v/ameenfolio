@@ -118,19 +118,14 @@ export function GithubActivity({
 
   return (
     <div className="mt-5">
-      <div
-        dir="rtl"
-        tabIndex={0}
-        role="region"
-        aria-label="GitHub contribution activity"
-        className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
+      <div role="region" aria-label="GitHub contribution activity">
         <svg
           style={{ direction: "ltr" }}
           viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-          width={CHART_WIDTH}
+          width="100%"
           height={CHART_HEIGHT}
-          className="block h-auto"
+          preserveAspectRatio="none"
+          className="block h-auto w-full"
           role="img"
           aria-label={accessibleSummary}
         >
