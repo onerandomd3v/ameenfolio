@@ -154,7 +154,7 @@ export function GithubActivity({
         tabIndex={0}
         role="region"
         aria-label="GitHub contribution activity. Scroll horizontally to inspect dates."
-        className="overflow-x-auto [scrollbar-width:thin]"
+        className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <svg
           style={{ direction: "ltr" }}
