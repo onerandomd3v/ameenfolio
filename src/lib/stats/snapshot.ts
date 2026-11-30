@@ -18,6 +18,22 @@ export function isSnapshotStale(
   return now - snapshot.fetchedAt.getTime() > STALE_AFTER_MS;
 }
 
+export function isContributionHistoryIncomplete(
+  snapshot: Pick<
+    StatsSnapshot,
+    "firstContributionAt" | "contributionDays"
+  > | null,
+) {
+  if (!snapshot?.contributionDays.length) return true;
+  if (!snapshot.firstContributionAt) return false;
+
+  const earliestDay = snapshot.contributionDays.reduce(
+    (earliest, day) => (day.date < earliest ? day.date : earliest),
+    snapshot.contributionDays[0].date,
+  );
+  return earliestDay > snapshot.firstContributionAt.toISOString().slice(0, 10);
+}
+
 export function canFetchGithubStats() {
   const env = getServerEnv();
   return Boolean(env.GITHUB_STATS_USERNAME && env.GITHUB_STATS_TOKEN);

@@ -1,8 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { StatsSnapshot } from "@/db/schema";
-type ActivityDay = { date: string; count: number | null };
+type ActivityDay = { date: string; count: number };
 
 const WEEK_COUNT = 53;
 const DAY_COUNT = 7;
@@ -78,13 +85,15 @@ function buildWeeks(year: number, days: ActivityDay[]) {
   );
 }
 
-function monthLabels(weeks: ReturnType<typeof buildWeeks>) {
+function monthLabels(weeks: ReturnType<typeof buildWeeks>, year: number) {
   return weeks.flatMap((week, index) => {
-    const month = week[0].date.getUTCMonth();
-    const previousMonth = weeks[index - 1]?.[0].date.getUTCMonth();
+    const firstOfMonth = week.find(
+      (day) =>
+        day.date.getUTCFullYear() === year && day.date.getUTCDate() === 1,
+    );
 
-    return index === 0 || month !== previousMonth
-      ? [{ index, label: formatMonth(week[0].date) }]
+    return firstOfMonth
+      ? [{ index, label: formatMonth(firstOfMonth.date) }]
       : [];
   });
 }
@@ -112,7 +121,7 @@ export function GithubActivity({
     0,
   );
   const period = String(selectedYear);
-  const months = monthLabels(weeks);
+  const months = monthLabels(weeks, selectedYear);
   const accessibleSummary = days.length
     ? `${contributionTotal.toLocaleString("en-US")} GitHub contributions in ${period}`
     : "GitHub contribution activity is loading";
@@ -126,26 +135,37 @@ export function GithubActivity({
         >
           Recent Projects
         </h2>
-        <label className="relative inline-flex shrink-0 items-center">
-          <span className="sr-only">GitHub activity year</span>
-          <select
-            value={selectedYear}
-            onChange={(event) => setSelectedYear(Number(event.target.value))}
-            className="appearance-none rounded-md border border-border bg-card py-1.5 pl-3 pr-8 text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={`GitHub activity year: ${selectedYear}`}
+              className="inline-flex shrink-0 items-center gap-1 bg-transparent p-0 text-[13px] font-normal text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {selectedYear}
+              <ChevronDown aria-hidden="true" className="size-3.5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            sideOffset={6}
+            className="min-w-16 rounded-md border-border/60 bg-popover/95 p-1 shadow-md backdrop-blur-sm"
           >
             {years.map((year) => (
-              <option key={year} value={year}>
+              <DropdownMenuItem
+                key={year}
+                onSelect={() => setSelectedYear(year)}
+                className={`justify-center px-2 py-1 text-[13px] ${
+                  year === selectedYear
+                    ? "text-foreground"
+                    : "text-muted-foreground"
+                }`}
+              >
                 {year}
-              </option>
+              </DropdownMenuItem>
             ))}
-          </select>
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute right-2 text-muted-foreground"
-          >
-            ⌄
-          </span>
-        </label>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
       <div className="mt-5">
         <div className="mb-2 sm:hidden" aria-hidden="true">
