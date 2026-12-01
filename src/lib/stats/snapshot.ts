@@ -6,9 +6,9 @@ import { getServerEnv } from "@/lib/env";
 import { logServer } from "@/lib/logger";
 import { fetchGithubStats, type GithubStats } from "@/lib/stats/github";
 
-// Long enough that a busy day costs a handful of GitHub calls, short enough
-// that a streak is never more than a quarter-day out of date.
-const STALE_AFTER_MS = 6 * 60 * 60 * 1000;
+// Refresh at most once per minute during active traffic. This keeps the
+// displayed snapshot near-live without making a GitHub request on every view.
+const STALE_AFTER_MS = 60 * 1000;
 
 export function isSnapshotStale(
   snapshot: Pick<StatsSnapshot, "fetchedAt"> | null,
