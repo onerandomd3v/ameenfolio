@@ -64,21 +64,18 @@ function renderCard(snapshot: typeof statsSnapshot.$inferSelect | null) {
     .map(
       (item, index) => `
         <g transform="translate(${index * 216 + 24} 0)">
-          <text x="0" y="67" fill="#7fff00" font-size="12">${item.label}</text>
-          <text x="0" y="106" fill="#f0f6fc" font-size="26" font-weight="700">${item.value}</text>
-          <text x="0" y="132" fill="#8b949e" font-size="12">${item.range}</text>
+          <text x="0" y="42" fill="#7fff00" font-size="12">${item.label}</text>
+          <text x="0" y="78" fill="#f0f6fc" font-size="26" font-weight="700">${item.value}</text>
+          <text x="0" y="104" fill="#8b949e" font-size="12">${item.range}</text>
         </g>`,
     )
     .join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="672" height="160" viewBox="0 0 672 160" role="img" aria-labelledby="title description">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="672" height="136" viewBox="0 0 672 136" role="img" aria-labelledby="title description">
     <title id="title">GitHub contributions and streaks</title>
     <desc id="description">${yearContributions} contributions in ${year}, a current streak of ${currentStreak} days, and a longest streak of ${longestStreak} days.</desc>
-    <rect x="0.5" y="0.5" width="671" height="159" rx="12" fill="#0d1117" stroke="#30363d"/>
-    <text x="24" y="30" fill="#f0f6fc" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700">Contribution stats</text>
-    <g font-family="Arial, Helvetica, sans-serif">${cells}
-      <path d="M240 48v88M456 48v88" stroke="#30363d"/>
-    </g>
+    <rect x="0.5" y="0.5" width="671" height="135" rx="12" fill="#0d1117" stroke="#30363d"/>
+    <g font-family="Arial, Helvetica, sans-serif">${cells}</g>
   </svg>`;
 }
 
