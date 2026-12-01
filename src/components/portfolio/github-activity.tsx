@@ -128,13 +128,7 @@ export function GithubActivity({
 
   return (
     <div>
-      <header className="flex items-center justify-between gap-3">
-        <h2
-          id="projects-heading"
-          className="text-[22px] font-medium tracking-[-0.035em] text-foreground"
-        >
-          Recent Projects
-        </h2>
+      <header className="flex justify-end">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -168,34 +162,6 @@ export function GithubActivity({
         </DropdownMenu>
       </header>
       <div className="mt-5">
-        <div className="mb-2 sm:hidden" aria-hidden="true">
-          <svg
-            style={{ direction: "ltr" }}
-            viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-            width="100%"
-            height={64}
-            preserveAspectRatio="none"
-            className="block h-auto w-full"
-          >
-            {weeks.flatMap((week, weekIndex) =>
-              week.map((day, dayIndex) => (
-                <rect
-                  key={day.key}
-                  x={weekIndex * (CELL_SIZE + CELL_GAP)}
-                  y={18 + dayIndex * (CELL_SIZE + CELL_GAP)}
-                  width={CELL_SIZE}
-                  height={CELL_SIZE}
-                  rx="2"
-                  className={
-                    day.count === null
-                      ? activityLevels[0]
-                      : contributionLevel(day.count, maximum)
-                  }
-                />
-              )),
-            )}
-          </svg>
-        </div>
         <p className="mb-1 text-[10px] text-muted-foreground sm:hidden">
           Scroll to inspect dates
         </p>
