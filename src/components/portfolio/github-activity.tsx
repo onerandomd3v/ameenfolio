@@ -128,13 +128,7 @@ export function GithubActivity({
 
   return (
     <div>
-      <header className="flex items-center justify-between gap-3">
-        <h2
-          id="projects-heading"
-          className="text-[22px] font-medium tracking-[-0.035em] text-foreground"
-        >
-          Recent Projects
-        </h2>
+      <header className="flex justify-end">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
