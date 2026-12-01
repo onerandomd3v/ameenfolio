@@ -38,6 +38,7 @@ import { splitHomepageProjects } from "@/lib/ordering";
 import { personJsonLd, publicPerson } from "@/lib/seo/person";
 import {
   canFetchGithubStats,
+  isContributionHistoryIncomplete,
   isSnapshotStale,
   refreshStatsSnapshot,
 } from "@/lib/stats/snapshot";
@@ -86,7 +87,8 @@ export default async function HomePage() {
   // the newer numbers; this visitor still sees the strip immediately.
   if (
     canFetchGithubStats() &&
-    (isSnapshotStale(statsSnapshot) || !statsSnapshot?.contributionDays.length)
+    (isSnapshotStale(statsSnapshot) ||
+      isContributionHistoryIncomplete(statsSnapshot))
   ) {
     after(refreshStatsSnapshot);
   }
@@ -296,9 +298,12 @@ export default async function HomePage() {
 
       <NowSection section={now} />
 
+      <div className="mt-8">
+        <GithubActivity snapshot={statsSnapshot} />
+      </div>
+
       <section className="mt-14" aria-labelledby="projects-heading">
         <SectionHeading id="projects-heading" title="Recent Projects" />
-        <GithubActivity snapshot={statsSnapshot} />
 
         {projects.length ? (
           <>
