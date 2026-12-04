@@ -398,6 +398,8 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
     else placeAtDefault();
 
     const resize = () => {
+      if (dragRef.current) return;
+
       const persisted = parseSavedPosition(
         window.localStorage.getItem(POSITION_STORAGE_KEY),
       );
@@ -504,30 +506,6 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
     );
     return () => window.clearTimeout(timeout);
   }, [pageVisible, send, state]);
-
-  useEffect(() => {
-    let scrolling = false;
-    let scrollEnd = 0;
-
-    const restoreOnScroll = () => {
-      if (!scrolling) {
-        scrolling = true;
-        returnToRestingPosition();
-      }
-
-      window.clearTimeout(scrollEnd);
-      scrollEnd = window.setTimeout(() => {
-        scrolling = false;
-        returnToRestingPosition();
-      }, 250);
-    };
-
-    window.addEventListener("scroll", restoreOnScroll, { passive: true });
-    return () => {
-      window.clearTimeout(scrollEnd);
-      window.removeEventListener("scroll", restoreOnScroll);
-    };
-  }, [returnToRestingPosition]);
 
   useEffect(() => {
     const inactivity = window.setInterval(() => {
