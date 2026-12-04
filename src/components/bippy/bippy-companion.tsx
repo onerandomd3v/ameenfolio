@@ -398,6 +398,8 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
     else placeAtDefault();
 
     const resize = () => {
+      if (dragRef.current) return;
+
       const persisted = parseSavedPosition(
         window.localStorage.getItem(POSITION_STORAGE_KEY),
       );
@@ -475,10 +477,12 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
     window.addEventListener("pointermove", activity, { passive: true });
     window.addEventListener("keydown", activity);
     window.addEventListener("touchstart", activity, { passive: true });
+    window.addEventListener("scroll", activity, { passive: true });
     return () => {
       window.removeEventListener("pointermove", activity);
       window.removeEventListener("keydown", activity);
       window.removeEventListener("touchstart", activity);
+      window.removeEventListener("scroll", activity);
     };
   }, [send]);
 
@@ -504,30 +508,6 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
     );
     return () => window.clearTimeout(timeout);
   }, [pageVisible, send, state]);
-
-  useEffect(() => {
-    let scrolling = false;
-    let scrollEnd = 0;
-
-    const restoreOnScroll = () => {
-      if (!scrolling) {
-        scrolling = true;
-        returnToRestingPosition();
-      }
-
-      window.clearTimeout(scrollEnd);
-      scrollEnd = window.setTimeout(() => {
-        scrolling = false;
-        returnToRestingPosition();
-      }, 250);
-    };
-
-    window.addEventListener("scroll", restoreOnScroll, { passive: true });
-    return () => {
-      window.clearTimeout(scrollEnd);
-      window.removeEventListener("scroll", restoreOnScroll);
-    };
-  }, [returnToRestingPosition]);
 
   useEffect(() => {
     const inactivity = window.setInterval(() => {
@@ -792,6 +772,7 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
     lastActivityRef.current = Date.now();
     send({ type: "DRAG_END" });
 
+    place(constrainToViewport(positionRef.current));
     const size = companionSize();
     const bounds = viewportBounds();
     const maxX = Math.max(bounds.width - size, 1);
