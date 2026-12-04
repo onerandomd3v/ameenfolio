@@ -477,12 +477,10 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
     window.addEventListener("pointermove", activity, { passive: true });
     window.addEventListener("keydown", activity);
     window.addEventListener("touchstart", activity, { passive: true });
-    window.addEventListener("scroll", activity, { passive: true });
     return () => {
       window.removeEventListener("pointermove", activity);
       window.removeEventListener("keydown", activity);
       window.removeEventListener("touchstart", activity);
-      window.removeEventListener("scroll", activity);
     };
   }, [send]);
 
