@@ -17,6 +17,7 @@ type UploadFieldProps = {
   resourceType: "icon" | "resume" | "project-image";
   value?: string;
   onChange: (key: string, filename: string) => void;
+  onPendingChange?: (pending: boolean) => void;
   error?: string;
   className?: string;
 };
@@ -25,6 +26,7 @@ export function UploadField({
   resourceType,
   value,
   onChange,
+  onPendingChange,
   error,
   className,
 }: UploadFieldProps) {
@@ -38,6 +40,7 @@ export function UploadField({
 
   async function upload(file: File) {
     setPending(true);
+    onPendingChange?.(true);
     setLocalError(undefined);
 
     try {
@@ -49,6 +52,7 @@ export function UploadField({
       );
     } finally {
       setPending(false);
+      onPendingChange?.(false);
     }
   }
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth/server";
 import { logServer } from "@/lib/logger";
 import { deleteObject, signUpload } from "@/lib/storage/server";
+import { isReferencedManagedObject } from "@/db/queries";
 import { isManagedObjectKey, validateUpload } from "@/lib/storage/rules";
 import { uploadRequestSchema } from "@/lib/validation";
 
@@ -41,6 +42,12 @@ export async function DELETE(request: Request) {
   const body = (await request.json()) as { key?: unknown };
   if (typeof body.key !== "string" || !isManagedObjectKey(body.key)) {
     return NextResponse.json({ error: "Invalid object key." }, { status: 400 });
+  }
+  if (await isReferencedManagedObject(body.key)) {
+    return NextResponse.json(
+      { error: "This uploaded file is still in use." },
+      { status: 409 },
+    );
   }
   await deleteObject(body.key);
   return new NextResponse(null, { status: 204 });

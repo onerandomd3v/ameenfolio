@@ -44,6 +44,8 @@ export function ProjectForm({
   const base = useAdminBase();
   const [leaving, setLeaving] = useState(false);
   const [leavingBusy, setLeavingBusy] = useState(false);
+  const [homepageImageUploadPending, setHomepageImageUploadPending] =
+    useState(false);
   const live = Boolean(project?.published);
 
   const form = useForm<ProjectInput>({
@@ -87,7 +89,9 @@ export function ProjectForm({
 
   // What "unsaved work" means: anything typed. An untouched form has nothing
   // worth keeping, so leaving it needs no decision.
-  const hasContent = Boolean(title.trim() || description.trim());
+  const hasContent = Boolean(
+    title.trim() || description.trim() || homepageImageUploadPending,
+  );
 
   async function persist(values: ProjectInput, publish: boolean) {
     const result = await saveProject(
@@ -144,7 +148,7 @@ export function ProjectForm({
   // a second save — which, with no unique constraint on a project, inserts a
   // second row.
   async function saveDraft() {
-    if (leavingBusy) return;
+    if (leavingBusy || homepageImageUploadPending) return;
     setLeavingBusy(true);
     try {
       const values = getValues();
@@ -191,10 +195,19 @@ export function ProjectForm({
       title={project ? "Edit project" : "New project"}
       actions={
         <>
-          <Button type="button" variant="ghost" onClick={cancel}>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={cancel}
+            disabled={homepageImageUploadPending}
+          >
             Cancel
           </Button>
-          <Button type="submit" form="project-form" disabled={isSubmitting}>
+          <Button
+            type="submit"
+            form="project-form"
+            disabled={isSubmitting || homepageImageUploadPending}
+          >
             {isSubmitting ? (
               <LoaderCircle data-icon="inline-start" className="animate-spin" />
             ) : null}
@@ -348,6 +361,7 @@ export function ProjectForm({
               resourceType="project-image"
               value={homepageImageKey}
               onChange={(key) => setValue("homepageImageKey", key)}
+              onPendingChange={setHomepageImageUploadPending}
               error={errors.homepageImageKey?.message}
             />
           </FieldRow>
@@ -366,7 +380,7 @@ export function ProjectForm({
         onOpenChange={setLeaving}
         onDiscard={discard}
         onSaveDraft={saveDraft}
-        saving={leavingBusy}
+        saving={leavingBusy || homepageImageUploadPending}
       />
     </AdminPage>
   );
