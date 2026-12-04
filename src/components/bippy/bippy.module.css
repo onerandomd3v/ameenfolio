@@ -247,7 +247,7 @@
 }
 
 .motion.dragging {
-  transform: translateY(-3px) scale(1.04);
+  animation: moving 180ms steps(2, end) infinite;
 }
 
 .motion.moving {
