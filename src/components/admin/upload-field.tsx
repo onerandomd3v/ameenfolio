@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { uploadFile } from "@/lib/storage/client";
 
 type UploadFieldProps = {
-  resourceType: "icon" | "resume";
+  resourceType: "icon" | "resume" | "project-image";
   value?: string;
   onChange: (key: string, filename: string) => void;
   error?: string;
@@ -31,7 +31,7 @@ export function UploadField({
   const [pending, setPending] = useState(false);
   const [localError, setLocalError] = useState<string>();
   const accept =
-    resourceType === "icon"
+    resourceType === "icon" || resourceType === "project-image"
       ? "image/png,image/jpeg,image/webp"
       : "application/pdf";
   const invalid = Boolean(error || localError);
@@ -62,7 +62,11 @@ export function UploadField({
     >
       <div className="flex items-center justify-between gap-3">
         <FieldLabel htmlFor={`${resourceType}-upload`}>
-          {resourceType === "icon" ? "Icon" : "Résumé PDF"}
+          {resourceType === "icon"
+            ? "Icon"
+            : resourceType === "project-image"
+              ? "Homepage image"
+              : "Résumé PDF"}
         </FieldLabel>
         {value ? <Badge variant="secondary">Uploaded</Badge> : null}
       </div>
@@ -85,7 +89,9 @@ export function UploadField({
             Uploading…
           </span>
         ) : resourceType === "icon" ? (
-          "PNG, JPEG, WebP, or SVG up to 2 MB."
+          "PNG, JPEG, or WebP up to 2 MB."
+        ) : resourceType === "project-image" ? (
+          "Square PNG, JPEG, or WebP up to 8 MB."
         ) : (
           "PDF up to 10 MB. Downloads as an attachment."
         )}

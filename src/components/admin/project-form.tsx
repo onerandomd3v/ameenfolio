@@ -29,6 +29,7 @@ const emptyProject: ProjectInput = {
   shortDescription: "",
   url: "",
   iconName: "custom",
+  homepageImageKey: undefined,
   highlights: [],
 };
 
@@ -55,6 +56,7 @@ export function ProjectForm({
           githubUrl: project.githubUrl ?? undefined,
           iconKey: project.iconKey ?? undefined,
           iconAlt: project.iconAlt ?? undefined,
+          homepageImageKey: project.homepageImageKey ?? undefined,
           iconName: project.iconName,
           highlights: highlights.map((item, index) => ({
             body: item.body,
@@ -75,6 +77,7 @@ export function ProjectForm({
 
   const iconName = useWatch({ control, name: "iconName" });
   const iconKey = useWatch({ control, name: "iconKey" });
+  const homepageImageKey = useWatch({ control, name: "homepageImageKey" });
   const description = useWatch({ control, name: "shortDescription" }) ?? "";
   const title = useWatch({ control, name: "title" }) ?? "";
   const { fields, append, remove } = useFieldArray({
@@ -102,6 +105,13 @@ export function ProjectForm({
       if (values.iconKey && values.iconKey !== project?.iconKey) {
         await cleanupUpload(values.iconKey);
         setValue("iconKey", undefined);
+      }
+      if (
+        values.homepageImageKey &&
+        values.homepageImageKey !== project?.homepageImageKey
+      ) {
+        await cleanupUpload(values.homepageImageKey);
+        setValue("homepageImageKey", undefined);
       }
       Object.entries(result.fields ?? {}).forEach(([name, messages]) =>
         setError(name as keyof ProjectInput, { message: messages[0] }),
@@ -157,6 +167,13 @@ export function ProjectForm({
       const uploaded = getValues("iconKey");
       if (uploaded && uploaded !== project?.iconKey) {
         await cleanupUpload(uploaded);
+      }
+      const uploadedHomepageImage = getValues("homepageImageKey");
+      if (
+        uploadedHomepageImage &&
+        uploadedHomepageImage !== project?.homepageImageKey
+      ) {
+        await cleanupUpload(uploadedHomepageImage);
       }
       setLeaving(false);
       if (project) await deleteProject(project.id);
@@ -320,6 +337,20 @@ export function ProjectForm({
               </FieldRow>
             </>
           ) : null}
+
+          <SectionHeading className="mt-8">Homepage image</SectionHeading>
+          <FieldNote>
+            Optional square artwork shown in the homepage Recent Projects list.
+            This is separate from the project icon.
+          </FieldNote>
+          <FieldRow label="Image" align="start">
+            <UploadField
+              resourceType="project-image"
+              value={homepageImageKey}
+              onChange={(key) => setValue("homepageImageKey", key)}
+              error={errors.homepageImageKey?.message}
+            />
+          </FieldRow>
 
           <FieldNote>
             {live

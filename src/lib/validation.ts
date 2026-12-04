@@ -52,6 +52,11 @@ export const profileImageObjectKeySchema = z
   .regex(/^profiles\/\d{4}\/[a-f0-9]{48}\.(png|jpg|webp)$/)
   .optional();
 
+export const projectImageObjectKeySchema = z
+  .string()
+  .regex(/^project-images\/\d{4}\/[a-f0-9]{48}\.(png|jpg|webp)$/)
+  .optional();
+
 const iconFields = {
   iconKey: iconObjectKeySchema,
   iconAlt: optionalText(180),
@@ -75,6 +80,7 @@ export const projectSchema = z
     githubUrl: z.union([githubUrlSchema, z.literal("")]).optional(),
     highlights: z.array(projectHighlightSchema).max(12).optional(),
     ...iconFields,
+    homepageImageKey: projectImageObjectKeySchema,
     iconName: z.enum(projectIconValues),
   })
   .refine((value) => !value.iconKey || Boolean(value.iconAlt), {
@@ -325,7 +331,14 @@ export const bippyVisibilitySchema = z.object({
 });
 
 export const uploadRequestSchema = z.object({
-  resourceType: z.enum(["icon", "profile", "resume", "post", "recognition"]),
+  resourceType: z.enum([
+    "icon",
+    "profile",
+    "resume",
+    "post",
+    "recognition",
+    "project-image",
+  ]),
   filename: z.string().trim().min(1).max(180),
   contentType: z.string().trim(),
   size: z.number().int().positive(),

@@ -7,7 +7,6 @@ import { NowSection } from "@/components/portfolio/now-section";
 import { StatsStrip } from "@/components/portfolio/stats-strip";
 import { BippyCompanion } from "@/components/bippy/bippy-companion";
 import { PortfolioNav } from "@/components/portfolio/portfolio-nav";
-import { ProjectCard } from "@/components/portfolio/project-card";
 import { ProjectRow } from "@/components/portfolio/project-row";
 import { ResumeDownloadButton } from "@/components/portfolio/resume-download-button";
 import { SendMessageDialog } from "@/components/portfolio/send-message-dialog";
@@ -34,7 +33,6 @@ import { portfolioIdentity } from "@/config/portfolio";
 import { instrumentSerif } from "@/app/fonts";
 import { initialsOf, resolveIdentity } from "@/lib/identity";
 import { splitEmphasis } from "@/lib/text-emphasis";
-import { splitHomepageProjects } from "@/lib/ordering";
 import { personJsonLd, publicPerson } from "@/lib/seo/person";
 import {
   canFetchGithubStats,
@@ -78,9 +76,6 @@ export default async function HomePage() {
   } = await getPublicPortfolio();
 
   const pinnedPosts = await getPinnedPosts();
-
-  const { cards: homepageCards, rows: homepageRows } =
-    splitHomepageProjects(projects);
 
   // Refreshed after the response is flushed rather than before it, so a slow
   // or unreachable GitHub delays nobody's page load. Whoever asks next gets
@@ -306,23 +301,11 @@ export default async function HomePage() {
         <SectionHeading id="projects-heading" title="Recent Projects" />
 
         {projects.length ? (
-          <>
-            <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {homepageCards.map((project) => (
-                <ProjectCard key={project.id} project={project} />
-              ))}
-            </div>
-            {/* Everything past the eighth continues as a divided list rather
-                than more cards, so the section can hold twelve projects
-                without the grid dominating the page. */}
-            {homepageRows.length ? (
-              <div className="mt-6 divide-y divide-solid divide-border">
-                {homepageRows.map((project) => (
-                  <ProjectRow key={project.id} project={project} />
-                ))}
-              </div>
-            ) : null}
-          </>
+          <div className="mt-8">
+            {projects.map((project) => (
+              <ProjectRow key={project.id} project={project} />
+            ))}
+          </div>
         ) : (
           <ProjectsEmptyState description="Fresh projects will be published here soon." />
         )}
