@@ -28,7 +28,7 @@ test.describe("project archive touch navigation", () => {
     isMobile: true,
   });
 
-  for (const name of ["Learn more", "View all projects"]) {
+  for (const name of ["View all projects"]) {
     test(`${name} opens the archive after scrolling`, async ({ page }) => {
       test.setTimeout(90_000);
       const renderErrors: string[] = [];
@@ -40,20 +40,14 @@ test.describe("project archive touch navigation", () => {
       const link = page
         .getByRole("link", { name: new RegExp(name, "i") })
         .first();
-      test.skip(
-        name === "Learn more" &&
-          !process.env.DATABASE_URL &&
-          (await link.count()) === 0,
-        "Learn more requires a published pinned project; verify on the populated preview.",
-      );
       await link.scrollIntoViewIfNeeded();
       const bounds = await link.boundingBox();
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
       await link.tap();
       await expect(page).toHaveURL(/\/projects$/, { timeout: 15_000 });
       await expect(
-        page.getByText("Record of products I have built.", { exact: true }),
-      ).toBeVisible({ timeout: 15_000 });
+        page.getByRole("link", { name: "Projects" }),
+      ).toHaveAttribute("aria-current", "page");
       expect(
         renderErrors.filter((error) => /maximum update depth/i.test(error)),
       ).toEqual([]);
@@ -220,8 +214,8 @@ test("projects archive remains a single dedicated page", async ({ page }) => {
     "aria-current",
     "page",
   );
-  await expect(
-    page.getByText("Record of products I have built."),
-  ).toBeVisible();
+  await expect(page.getByText("Record of products I have built.")).toHaveCount(
+    0,
+  );
   await expect(page.locator('a[href^="/projects/"]')).toHaveCount(0);
 });

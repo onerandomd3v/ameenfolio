@@ -557,7 +557,12 @@ export async function isReferencedPublicMedia(key: string) {
       db
         .select({ id: projects.id })
         .from(projects)
-        .where(and(eq(projects.iconKey, key), eq(projects.published, true)))
+        .where(
+          and(
+            or(eq(projects.iconKey, key), eq(projects.homepageImageKey, key)),
+            eq(projects.published, true),
+          ),
+        )
         .limit(1),
       db
         .select({ id: nowLinks.id })
@@ -624,7 +629,9 @@ export async function isReferencedManagedObject(key: string) {
       db
         .select({ id: projects.id })
         .from(projects)
-        .where(eq(projects.iconKey, key))
+        .where(
+          or(eq(projects.iconKey, key), eq(projects.homepageImageKey, key)),
+        )
         .limit(1),
       db
         .select({ id: nowLinks.id })

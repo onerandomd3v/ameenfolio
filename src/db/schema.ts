@@ -49,6 +49,7 @@ export const projects = pgTable(
     githubUrl: text("github_url"),
     iconKey: text("icon_key"),
     iconAlt: text("icon_alt"),
+    homepageImageKey: text("homepage_image_key"),
     iconName: text("icon_name")
       .$type<ProjectIconName>()
       .notNull()
