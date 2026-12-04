@@ -369,7 +369,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .companionActor {
     width: 96px;
     height: 96px;
