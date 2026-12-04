@@ -50,9 +50,18 @@ export async function saveProject(
         })
         .from(projects)
         .where(eq(projects.id, id));
+      // Icon-only agent updates predate the homepage artwork field. If a caller
+      // omits it, retain the existing image instead of clearing and deleting it.
+      const homepageImageKey =
+        projectInput.homepageImageKey === undefined
+          ? (previous[0]?.homepageImageKey ?? null)
+          : values.homepageImageKey;
+      if (homepageImageKey) {
+        await assertStoredUpload(homepageImageKey, "project-image");
+      }
       const [row] = await getDb()
         .update(projects)
-        .set({ ...values, updatedAt: new Date() })
+        .set({ ...values, homepageImageKey, updatedAt: new Date() })
         .where(eq(projects.id, id))
         .returning({ id: projects.id });
       if (!row) return { ok: false, message: "Project not found." };
@@ -78,7 +87,7 @@ export async function saveProject(
       if (previous[0]?.iconKey !== values.iconKey) {
         await deleteObject(previous[0]?.iconKey);
       }
-      if (previous[0]?.homepageImageKey !== values.homepageImageKey) {
+      if (previous[0]?.homepageImageKey !== homepageImageKey) {
         await deleteObject(previous[0]?.homepageImageKey);
       }
       return { ok: true, id: row.id };
