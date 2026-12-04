@@ -32,20 +32,36 @@ export async function saveProject(
     githubUrl: projectInput.githubUrl || null,
     iconKey: projectInput.iconKey ?? null,
     iconAlt: projectInput.iconAlt || null,
+    homepageImageKey: projectInput.homepageImageKey ?? null,
     ...(publish === undefined ? {} : { published: publish }),
   };
   try {
     if (values.iconKey) {
       await assertStoredUpload(values.iconKey, "icon");
     }
+    if (values.homepageImageKey) {
+      await assertStoredUpload(values.homepageImageKey, "project-image");
+    }
     if (id) {
       const previous = await getDb()
-        .select({ iconKey: projects.iconKey })
+        .select({
+          iconKey: projects.iconKey,
+          homepageImageKey: projects.homepageImageKey,
+        })
         .from(projects)
         .where(eq(projects.id, id));
+      // Icon-only agent updates predate the homepage artwork field. If a caller
+      // omits it, retain the existing image instead of clearing and deleting it.
+      const homepageImageKey =
+        projectInput.homepageImageKey === undefined
+          ? (previous[0]?.homepageImageKey ?? null)
+          : values.homepageImageKey;
+      if (homepageImageKey) {
+        await assertStoredUpload(homepageImageKey, "project-image");
+      }
       const [row] = await getDb()
         .update(projects)
-        .set({ ...values, updatedAt: new Date() })
+        .set({ ...values, homepageImageKey, updatedAt: new Date() })
         .where(eq(projects.id, id))
         .returning({ id: projects.id });
       if (!row) return { ok: false, message: "Project not found." };
@@ -70,6 +86,9 @@ export async function saveProject(
       refreshPublicContent();
       if (previous[0]?.iconKey !== values.iconKey) {
         await deleteObject(previous[0]?.iconKey);
+      }
+      if (previous[0]?.homepageImageKey !== homepageImageKey) {
+        await deleteObject(previous[0]?.homepageImageKey);
       }
       return { ok: true, id: row.id };
     }
@@ -108,10 +127,14 @@ export async function deleteProject(id: string): Promise<ActionResult> {
     const [deleted] = await getDb()
       .delete(projects)
       .where(eq(projects.id, id))
-      .returning({ iconKey: projects.iconKey });
+      .returning({
+        iconKey: projects.iconKey,
+        homepageImageKey: projects.homepageImageKey,
+      });
     if (!deleted) return { ok: false, message: "Project not found." };
     refreshPublicContent();
     await deleteObject(deleted.iconKey);
+    await deleteObject(deleted.homepageImageKey);
     return { ok: true };
   } catch (error) {
     logServer("error", "crud.project_delete_failed", {

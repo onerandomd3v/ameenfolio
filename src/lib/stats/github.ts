@@ -3,7 +3,6 @@ import "server-only";
 import {
   contributionWindows,
   mergeContributionDays,
-  recentContributionDays,
   summarizeContributions,
   type ContributionCalendar,
 } from "@/lib/stats/contributions";
@@ -104,6 +103,6 @@ export async function fetchGithubStats(
 
   return {
     ...summarizeContributions(days),
-    contributionDays: recentContributionDays(days),
+    contributionDays: days,
   };
 }

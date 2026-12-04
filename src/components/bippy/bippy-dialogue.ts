@@ -38,7 +38,7 @@ export const bippyDialogues = {
   "projects-dwell": {
     text: "Want to build something together?",
     duration: 6_000,
-    action: { label: "Start a conversation" },
+    action: { label: "Send a message" },
   },
 } as const;
 

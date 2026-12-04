@@ -421,6 +421,27 @@
       "when": 1791886072442,
       "tag": "0059_wakatime_oauth_credentials",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1791888000000,
+      "tag": "0060_project_homepage_images_eight",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1791888600000,
+      "tag": "0061_six_pinned_writings",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1791889200000,
+      "tag": "0062_reconcile_homepage_project_pins",
+      "breakpoints": true
     }
   ]
 }

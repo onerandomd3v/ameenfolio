@@ -34,6 +34,7 @@ const stateSprites: Partial<Record<BippyState, string>> = {
   working: workingSprite,
   sleep: sleepSprite,
   excited: excitedSprite,
+  dragging: movingSprite,
   moving: movingSprite,
 };
 
@@ -44,7 +45,7 @@ const stateSequences: Record<BippyState, readonly number[]> = {
   excited: [0],
   sleep: [0],
   wake: [4, 2, 0],
-  dragging: [0],
+  dragging: [0, 1, 2, 3],
   moving: [0, 1, 2, 3],
 };
 
@@ -94,7 +95,7 @@ export function BippySprite({
       const duration =
         state === "idle"
           ? (idleDuration ?? 180)
-          : state === "moving"
+          : state === "moving" || state === "dragging"
             ? 90
             : 150;
       index += 1;
@@ -135,7 +136,7 @@ export function BippySprite({
             className={cn(styles.sprite, stateSprite && styles.stateSprite)}
             style={
               stateSprite
-                ? state === "moving"
+                ? state === "moving" || state === "dragging"
                   ? {
                       backgroundImage: `url(${stateSprite})`,
                       backgroundPosition: `${-renderedFrame * renderedSize}px 0`,

@@ -6,9 +6,9 @@ import { getServerEnv } from "@/lib/env";
 import { logServer } from "@/lib/logger";
 import { fetchGithubStats, type GithubStats } from "@/lib/stats/github";
 
-// Long enough that a busy day costs a handful of GitHub calls, short enough
-// that a streak is never more than a quarter-day out of date.
-const STALE_AFTER_MS = 6 * 60 * 60 * 1000;
+// Refresh at most once per minute during active traffic. This keeps the
+// displayed snapshot near-live without making a GitHub request on every view.
+const STALE_AFTER_MS = 60 * 1000;
 
 export function isSnapshotStale(
   snapshot: Pick<StatsSnapshot, "fetchedAt"> | null,
@@ -16,6 +16,22 @@ export function isSnapshotStale(
 ) {
   if (!snapshot) return true;
   return now - snapshot.fetchedAt.getTime() > STALE_AFTER_MS;
+}
+
+export function isContributionHistoryIncomplete(
+  snapshot: Pick<
+    StatsSnapshot,
+    "firstContributionAt" | "contributionDays"
+  > | null,
+) {
+  if (!snapshot?.contributionDays.length) return true;
+  if (!snapshot.firstContributionAt) return false;
+
+  const earliestDay = snapshot.contributionDays.reduce(
+    (earliest, day) => (day.date < earliest ? day.date : earliest),
+    snapshot.contributionDays[0].date,
+  );
+  return earliestDay > snapshot.firstContributionAt.toISOString().slice(0, 10);
 }
 
 export function canFetchGithubStats() {

@@ -12,6 +12,7 @@ const project = {
   githubUrl: null,
   iconKey: null,
   iconAlt: null,
+  homepageImageKey: null,
   iconName: "custom" as const,
   published: true,
   pinnedAt: null,
