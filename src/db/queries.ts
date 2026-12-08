@@ -296,7 +296,8 @@ export async function getAdminProject(id: string) {
     getDb()
       .select({ postId: projectPosts.postId })
       .from(projectPosts)
-      .where(eq(projectPosts.projectId, id))
+      .innerJoin(posts, eq(projectPosts.postId, posts.id))
+      .where(and(eq(projectPosts.projectId, id), eq(posts.published, true)))
       .orderBy(asc(projectPosts.displayOrder)),
   ]);
   return rows[0]
@@ -323,7 +324,6 @@ export type AdminProjectArticleOption = {
   id: string;
   title: string;
   slug: string;
-  published: boolean;
 };
 
 export async function getAdminProjectArticleOptions(): Promise<
@@ -334,9 +334,9 @@ export async function getAdminProjectArticleOptions(): Promise<
       id: posts.id,
       title: posts.title,
       slug: posts.slug,
-      published: posts.published,
     })
     .from(posts)
+    .where(eq(posts.published, true))
     .orderBy(desc(posts.updatedAt));
 }
 
