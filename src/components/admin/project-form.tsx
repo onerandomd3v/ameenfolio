@@ -28,7 +28,6 @@ type ProjectArticleOption = {
   id: string;
   title: string;
   slug: string;
-  published: boolean;
 };
 
 const emptyProject: ProjectFormInput = {
@@ -456,16 +455,13 @@ export function ProjectForm({
                               /writing/{post.slug}
                             </span>
                           </span>
-                          <span className="shrink-0 text-[10px] text-muted-foreground">
-                            {post.published ? "Published" : "Draft"}
-                          </span>
                         </label>
                       );
                     })}
                   </div>
                 ) : (
                   <p className="py-2 text-[12px] text-muted-foreground">
-                    No articles yet. Add one from Writing first.
+                    No published articles are available to link.
                   </p>
                 )}
               </FieldRow>

@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import {
   refreshPublicContent,
@@ -55,11 +55,13 @@ export async function saveProject(
       const existingArticles = await getDb()
         .select({ id: posts.id })
         .from(posts)
-        .where(inArray(posts.id, selectedArticleIds));
+        .where(
+          and(inArray(posts.id, selectedArticleIds), eq(posts.published, true)),
+        );
       if (existingArticles.length !== selectedArticleIds.length) {
         return {
           ok: false,
-          message: "One or more selected articles no longer exist.",
+          message: "One or more selected articles are no longer published.",
         };
       }
     }
