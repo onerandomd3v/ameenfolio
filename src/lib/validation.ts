@@ -80,13 +80,23 @@ export const projectSchema = z
     githubUrl: z.union([githubUrlSchema, z.literal("")]).optional(),
     highlights: z.array(projectHighlightSchema).max(12).optional(),
     ...iconFields,
-    homepageImageKey: projectImageObjectKeySchema,
+    homepageImageKey: projectImageObjectKeySchema.nullable(),
     iconName: z.enum(projectIconValues),
   })
   .refine((value) => !value.iconKey || Boolean(value.iconAlt), {
     path: ["iconAlt"],
     message: "Alt text is required when an icon is uploaded.",
   });
+
+export const projectArticleIdsSchema = z
+  .array(z.uuid())
+  .refine((ids) => new Set(ids).size === ids.length, {
+    message: "An article can only be linked once to a project.",
+  });
+
+export const projectFormSchema = projectSchema.safeExtend({
+  articlePostIds: projectArticleIdsSchema,
+});
 
 // The MCP contract is intentionally stricter than the admin form contract:
 // tools must send the canonical ordered highlight list, and legacy fields are
@@ -345,6 +355,7 @@ export const uploadRequestSchema = z.object({
 });
 
 export type ProjectInput = z.infer<typeof projectSchema>;
+export type ProjectFormInput = z.infer<typeof projectFormSchema>;
 export type ExperienceInput = z.infer<typeof experienceSchema>;
 export type RecognitionInput = z.infer<typeof recognitionSchema>;
 export type RecognitionFormInput = z.infer<typeof recognitionFormSchema>;

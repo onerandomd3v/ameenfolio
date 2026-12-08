@@ -452,6 +452,31 @@ export const postLinks = pgTable(
   ],
 );
 
+// The articles a project points to from the homepage. A post may describe
+// more than one project, and a project may have several related posts.
+export const projectPosts = pgTable(
+  "project_posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    displayOrder: integer("display_order").notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("project_posts_project_post_idx").on(
+      table.projectId,
+      table.postId,
+    ),
+    index("project_posts_order_idx").on(table.projectId, table.displayOrder),
+    index("project_posts_post_idx").on(table.postId),
+  ],
+);
+
 // Conversations and audit records for the private portfolio copilot. The AI
 // never owns application data: it can read through scoped tools and record a
 // proposed mutation here, while the existing admin actions remain the only

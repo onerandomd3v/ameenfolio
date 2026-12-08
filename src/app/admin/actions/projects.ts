@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import {
   refreshPublicContent,
@@ -9,20 +9,35 @@ import {
   type ActionResult,
 } from "@/app/admin/actions/shared";
 import { getDb } from "@/db/client";
-import { projectHighlights, projects } from "@/db/schema";
+import { posts, projectHighlights, projectPosts, projects } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/server";
 import { logServer } from "@/lib/logger";
 import { assertStoredUpload, deleteObject } from "@/lib/storage/server";
-import { projectSchema, type ProjectInput } from "@/lib/validation";
+import {
+  projectArticleIdsSchema,
+  projectSchema,
+  type ProjectInput,
+} from "@/lib/validation";
 
 export async function saveProject(
   input: ProjectInput,
   id?: string,
   publish?: boolean,
+  articlePostIds?: string[],
 ): Promise<ActionResult> {
   await requireAdmin();
   const parsed = projectSchema.safeParse(input);
   if (!parsed.success) return validationFailure(parsed.error);
+  const parsedArticleIds =
+    articlePostIds === undefined
+      ? undefined
+      : projectArticleIdsSchema.safeParse(articlePostIds);
+  if (parsedArticleIds && !parsedArticleIds.success) {
+    return validationFailure(parsedArticleIds.error);
+  }
+  const selectedArticleIds = parsedArticleIds?.success
+    ? parsedArticleIds.data
+    : undefined;
   const { highlights, ...projectInput } = parsed.data;
   // published is not on the form. Creating from the Post button publishes;
   // saving a draft leaves it alone, which is what `publish` carries.
@@ -36,6 +51,18 @@ export async function saveProject(
     ...(publish === undefined ? {} : { published: publish }),
   };
   try {
+    if (selectedArticleIds?.length) {
+      const existingArticles = await getDb()
+        .select({ id: posts.id })
+        .from(posts)
+        .where(inArray(posts.id, selectedArticleIds));
+      if (existingArticles.length !== selectedArticleIds.length) {
+        return {
+          ok: false,
+          message: "One or more selected articles no longer exist.",
+        };
+      }
+    }
     if (values.iconKey) {
       await assertStoredUpload(values.iconKey, "icon");
     }
@@ -59,29 +86,51 @@ export async function saveProject(
       if (homepageImageKey) {
         await assertStoredUpload(homepageImageKey, "project-image");
       }
-      const [row] = await getDb()
-        .update(projects)
-        .set({ ...values, homepageImageKey, updatedAt: new Date() })
-        .where(eq(projects.id, id))
-        .returning({ id: projects.id });
-      if (!row) return { ok: false, message: "Project not found." };
+      const writes: BatchItem<"pg">[] = [
+        getDb()
+          .update(projects)
+          .set({ ...values, homepageImageKey, updatedAt: new Date() })
+          .where(eq(projects.id, id))
+          .returning({ id: projects.id }),
+      ];
       if (highlights !== undefined) {
-        const rows = highlights.map((highlight) => ({
+        const highlightRows = highlights.map((highlight) => ({
           projectId: id,
           body: highlight.body,
           displayOrder: highlight.displayOrder,
         }));
-        const highlightWrites: BatchItem<"pg">[] = [
+        writes.push(
           getDb()
             .delete(projectHighlights)
             .where(eq(projectHighlights.projectId, id)),
-        ];
-        if (rows.length) {
-          highlightWrites.push(getDb().insert(projectHighlights).values(rows));
-        }
-        await getDb().batch(
-          highlightWrites as [BatchItem<"pg">, ...BatchItem<"pg">[]],
         );
+        if (highlightRows.length) {
+          writes.push(getDb().insert(projectHighlights).values(highlightRows));
+        }
+      }
+      if (selectedArticleIds !== undefined) {
+        writes.push(
+          getDb().delete(projectPosts).where(eq(projectPosts.projectId, id)),
+        );
+        if (selectedArticleIds.length) {
+          writes.push(
+            getDb()
+              .insert(projectPosts)
+              .values(
+                selectedArticleIds.map((postId, displayOrder) => ({
+                  projectId: id,
+                  postId,
+                  displayOrder,
+                })),
+              ),
+          );
+        }
+      }
+      const results = await getDb().batch(
+        writes as [BatchItem<"pg">, ...BatchItem<"pg">[]],
+      );
+      if (results.some((result) => Array.isArray(result) && !result.length)) {
+        return { ok: false, message: "Project not found." };
       }
       refreshPublicContent();
       if (previous[0]?.iconKey !== values.iconKey) {
@@ -90,7 +139,7 @@ export async function saveProject(
       if (previous[0]?.homepageImageKey !== homepageImageKey) {
         await deleteObject(previous[0]?.homepageImageKey);
       }
-      return { ok: true, id: row.id };
+      return { ok: true, id };
     }
 
     const projectId = randomUUID();
@@ -108,6 +157,19 @@ export async function saveProject(
               projectId,
               body: highlight.body,
               displayOrder: highlight.displayOrder,
+            })),
+          ),
+      );
+    }
+    if (selectedArticleIds?.length) {
+      writes.push(
+        getDb()
+          .insert(projectPosts)
+          .values(
+            selectedArticleIds.map((postId, displayOrder) => ({
+              projectId,
+              postId,
+              displayOrder,
             })),
           ),
       );
