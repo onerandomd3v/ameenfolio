@@ -33,7 +33,7 @@ export function ProjectArticlesButton({
           aria-expanded={open}
           data-bippy-reaction="curious"
           data-bippy-safe-zone
-          className="inline-flex min-h-6 items-center gap-1 rounded-sm font-mono text-[11px] tabular-nums text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="relative z-20 inline-flex min-h-6 items-center gap-1 rounded-sm font-mono text-[11px] tabular-nums text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <span>{articles.length}</span>
           <Newspaper className="size-3.5" aria-hidden="true" />

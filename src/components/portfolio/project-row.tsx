@@ -1,4 +1,5 @@
 import type { Project } from "@/db/schema";
+import Link from "next/link";
 import { AssetIcon } from "@/components/portfolio/asset-icon";
 import { ProjectArticlesButton } from "@/components/portfolio/project-articles-button";
 import type { ProjectArticleSummary } from "@/db/queries";
@@ -40,7 +41,7 @@ export function ProjectRow({
     </>
   );
   const className =
-    "flex items-start gap-3 border-b border-border py-4 sm:gap-4";
+    "flex items-stretch gap-3 border-b border-border py-4 sm:gap-4";
 
   return (
     <div className={className}>
@@ -61,16 +62,24 @@ export function ProjectRow({
           {content}
         </div>
       )}
-      <div className="ml-auto flex shrink-0 items-start gap-2.5 pt-0.5 sm:gap-3">
-        {project.articles?.length ? (
-          <ProjectArticlesButton
-            projectTitle={project.title}
-            articles={project.articles}
-          />
-        ) : null}
-        <span className="shrink-0 whitespace-nowrap pt-px text-xs italic text-muted-foreground">
-          {project.createdAt.getFullYear()}
-        </span>
+      <div className="ml-auto flex shrink-0 flex-col items-end justify-between">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          {project.articles?.length ? (
+            <ProjectArticlesButton
+              projectTitle={project.title}
+              articles={project.articles}
+            />
+          ) : null}
+          <span className="shrink-0 whitespace-nowrap text-xs italic text-muted-foreground">
+            {project.createdAt.getFullYear()}
+          </span>
+        </div>
+        <Link
+          href="/projects"
+          className="shrink-0 whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-foreground"
+        >
+          read more
+        </Link>
       </div>
     </div>
   );
