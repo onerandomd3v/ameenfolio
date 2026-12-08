@@ -62,10 +62,6 @@ export function ProjectImageField({
     [previewUrl],
   );
 
-  useEffect(() => {
-    if (!value) setPreviewUrl(undefined);
-  }, [value]);
-
   function closeCropper() {
     setSourceUrl(undefined);
     if (inputRef.current) inputRef.current.value = "";
@@ -116,7 +112,7 @@ export function ProjectImageField({
     setPreviewUrl(undefined);
   }
 
-  const currentImage = previewUrl ?? (value ? `/media/${value}` : undefined);
+  const currentImage = value ? (previewUrl ?? `/media/${value}`) : undefined;
 
   return (
     <>
