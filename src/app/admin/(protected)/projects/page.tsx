@@ -20,7 +20,16 @@ export default async function AdminProjectsPage({
   ]);
 
   const showing = params.status === "draft" ? "draft" : "live";
-  const live = projects.filter((project) => project.published);
+  const live = projects
+    .filter((project) => project.published)
+    .sort((a, b) => {
+      if (a.pinnedAt && b.pinnedAt) {
+        return b.pinnedAt.getTime() - a.pinnedAt.getTime();
+      }
+      if (a.pinnedAt) return -1;
+      if (b.pinnedAt) return 1;
+      return b.createdAt.getTime() - a.createdAt.getTime();
+    });
   const drafts = projects.filter((project) => !project.published);
   const pinned = live.filter((project) => project.pinnedAt).length;
 
