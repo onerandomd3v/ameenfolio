@@ -2,19 +2,23 @@ import "server-only";
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import type { ZodError } from "zod";
 import { notifyIndexNow } from "@/lib/indexnow";
 
 export type ActionResult =
   | { ok: true; id?: string }
   | { ok: false; message: string; fields?: Record<string, string[]> };
 
-export function validationFailure(error: {
-  flatten: () => { fieldErrors: Record<string, string[]> };
-}): ActionResult {
+export function validationFailure<T>(error: ZodError<T>): ActionResult {
+  const fields: Record<string, string[]> = {};
+  for (const [field, messages] of Object.entries(error.flatten().fieldErrors)) {
+    if (Array.isArray(messages)) fields[field] = messages;
+  }
+
   return {
     ok: false,
     message: "Please correct the highlighted fields.",
-    fields: error.flatten().fieldErrors,
+    fields,
   };
 }
 
