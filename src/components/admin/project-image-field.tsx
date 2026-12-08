@@ -22,6 +22,7 @@ type ProjectImageFieldProps = {
   resourceType: "icon" | "project-image";
   value?: string;
   initialValue?: string;
+  disabled?: boolean;
   onChange: (key?: string) => void;
   onPendingChange?: (pending: boolean) => void;
   error?: string;
@@ -35,6 +36,7 @@ export function ProjectImageField({
   resourceType,
   value,
   initialValue,
+  disabled = false,
   onChange,
   onPendingChange,
   error,
@@ -45,6 +47,7 @@ export function ProjectImageField({
   const [previewUrl, setPreviewUrl] = useState<string>();
   const [pending, setPending] = useState(false);
   const [localError, setLocalError] = useState<string>();
+  const blocked = pending || disabled;
   const invalid = Boolean(error || localError);
   const label = resourceType === "icon" ? "Icon" : "Homepage image";
 
@@ -63,6 +66,12 @@ export function ProjectImageField({
   );
 
   function closeCropper() {
+    if (pending) return;
+    setSourceUrl(undefined);
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  function finishCropper() {
     setSourceUrl(undefined);
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -92,7 +101,7 @@ export function ProjectImageField({
       if (value && value !== initialValue) await cleanupUpload(value);
       setPreviewUrl(URL.createObjectURL(file));
       onChange(uploaded.key);
-      closeCropper();
+      finishCropper();
     } catch (uploadError) {
       setLocalError(
         uploadError instanceof Error
@@ -106,20 +115,37 @@ export function ProjectImageField({
   }
 
   async function removeImage() {
-    if (!value) return;
-    if (value !== initialValue) await cleanupUpload(value);
-    onChange(undefined);
-    setPreviewUrl(undefined);
+    if (!value || blocked) return;
+    setPending(true);
+    onPendingChange?.(true);
+    setLocalError(undefined);
+    try {
+      if (value !== initialValue) await cleanupUpload(value);
+      onChange(undefined);
+      setPreviewUrl(undefined);
+    } catch (removeError) {
+      setLocalError(
+        removeError instanceof Error
+          ? removeError.message
+          : `${label} removal failed.`,
+      );
+    } finally {
+      setPending(false);
+      onPendingChange?.(false);
+    }
   }
 
-  const currentImage = value ? (previewUrl ?? `/media/${value}`) : undefined;
+  const currentImage = value
+    ? (previewUrl ??
+      `/api/admin/media-preview?key=${encodeURIComponent(value)}`)
+    : undefined;
 
   return (
     <>
       <Field
         className={cn("min-w-0", className)}
         data-invalid={invalid}
-        data-disabled={pending}
+        data-disabled={blocked}
       >
         <div className="flex items-center justify-between gap-3">
           <FieldLabel htmlFor={`${resourceType}-upload`}>{label}</FieldLabel>
@@ -138,7 +164,7 @@ export function ProjectImageField({
               <Button
                 type="button"
                 variant="outline"
-                disabled={pending}
+                disabled={blocked}
                 onClick={() => inputRef.current?.click()}
               >
                 <ImagePlus data-icon="inline-start" />
@@ -147,7 +173,7 @@ export function ProjectImageField({
               <Button
                 type="button"
                 variant="ghost"
-                disabled={pending}
+                disabled={blocked}
                 onClick={() => void removeImage()}
               >
                 <Trash2 data-icon="inline-start" />
@@ -159,7 +185,7 @@ export function ProjectImageField({
           <Button
             type="button"
             variant="outline"
-            disabled={pending}
+            disabled={blocked}
             onClick={() => inputRef.current?.click()}
             className="w-fit"
           >
@@ -175,7 +201,7 @@ export function ProjectImageField({
           style={{ width: 1, height: 1 }}
           type="file"
           accept="image/png,image/jpeg,image/webp"
-          disabled={pending}
+          disabled={blocked}
           aria-invalid={invalid}
           onChange={(event) => {
             const file = event.target.files?.[0];

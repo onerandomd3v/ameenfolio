@@ -80,7 +80,7 @@ export const projectSchema = z
     githubUrl: z.union([githubUrlSchema, z.literal("")]).optional(),
     highlights: z.array(projectHighlightSchema).max(12).optional(),
     ...iconFields,
-    homepageImageKey: projectImageObjectKeySchema,
+    homepageImageKey: projectImageObjectKeySchema.nullable(),
     iconName: z.enum(projectIconValues),
   })
   .refine((value) => !value.iconKey || Boolean(value.iconAlt), {

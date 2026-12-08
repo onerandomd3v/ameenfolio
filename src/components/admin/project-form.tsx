@@ -107,8 +107,8 @@ export function ProjectForm({
     title.trim() ||
     description.trim() ||
     imageUploadPending ||
-    (iconKey && iconKey !== project?.iconKey) ||
-    (homepageImageKey && homepageImageKey !== project?.homepageImageKey),
+    iconKey !== (project?.iconKey ?? undefined) ||
+    homepageImageKey !== (project?.homepageImageKey ?? null),
   );
 
   async function persist(values: ProjectFormInput, publish: boolean) {
@@ -156,6 +156,8 @@ export function ProjectForm({
   }
 
   async function cancel() {
+    if (isSubmitting || leavingBusy || imageUploadPending) return;
+
     // Already on the site, or nothing written: leaving needs no decision.
     if (live || !hasContent) {
       const values = getValues();
@@ -231,7 +233,7 @@ export function ProjectForm({
             type="button"
             variant="ghost"
             onClick={cancel}
-            disabled={imageUploadPending}
+            disabled={imageUploadPending || isSubmitting || leavingBusy}
           >
             Cancel
           </Button>
@@ -367,6 +369,7 @@ export function ProjectForm({
                   resourceType="icon"
                   value={iconKey}
                   initialValue={project?.iconKey ?? undefined}
+                  disabled={isSubmitting || leavingBusy}
                   onChange={(key) => setValue("iconKey", key)}
                   onPendingChange={trackImageUpload}
                   error={errors.iconKey?.message}
@@ -393,9 +396,10 @@ export function ProjectForm({
           <FieldRow label="Image" align="start">
             <ProjectImageField
               resourceType="project-image"
-              value={homepageImageKey}
+              value={homepageImageKey ?? undefined}
               initialValue={project?.homepageImageKey ?? undefined}
-              onChange={(key) => setValue("homepageImageKey", key)}
+              disabled={isSubmitting || leavingBusy}
+              onChange={(key) => setValue("homepageImageKey", key ?? null)}
               onPendingChange={trackImageUpload}
               error={errors.homepageImageKey?.message}
             />
