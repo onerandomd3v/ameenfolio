@@ -15,7 +15,7 @@ import {
 } from "@/components/admin/admin-primitives";
 import { LeaveGuard } from "@/components/admin/leave-guard";
 import { LineInput, LineSelect } from "@/components/admin/line-input";
-import { UploadField } from "@/components/admin/upload-field";
+import { ProjectImageField } from "@/components/admin/project-image-field";
 import { Button } from "@/components/ui/button";
 import { projectIconOptions } from "@/config/project-icons";
 import type { Project, ProjectHighlight } from "@/db/schema";
@@ -44,8 +44,10 @@ export function ProjectForm({
   const base = useAdminBase();
   const [leaving, setLeaving] = useState(false);
   const [leavingBusy, setLeavingBusy] = useState(false);
-  const [homepageImageUploadPending, setHomepageImageUploadPending] =
-    useState(false);
+  const [pendingImageUploads, setPendingImageUploads] = useState(0);
+  const imageUploadPending = pendingImageUploads > 0;
+  const trackImageUpload = (pending: boolean) =>
+    setPendingImageUploads((count) => Math.max(0, count + (pending ? 1 : -1)));
   const live = Boolean(project?.published);
 
   const form = useForm<ProjectInput>({
@@ -90,7 +92,11 @@ export function ProjectForm({
   // What "unsaved work" means: anything typed. An untouched form has nothing
   // worth keeping, so leaving it needs no decision.
   const hasContent = Boolean(
-    title.trim() || description.trim() || homepageImageUploadPending,
+    title.trim() ||
+    description.trim() ||
+    imageUploadPending ||
+    (iconKey && iconKey !== project?.iconKey) ||
+    (homepageImageKey && homepageImageKey !== project?.homepageImageKey),
   );
 
   async function persist(values: ProjectInput, publish: boolean) {
@@ -133,9 +139,19 @@ export function ProjectForm({
     router.refresh();
   }
 
-  function cancel() {
+  async function cancel() {
     // Already on the site, or nothing written: leaving needs no decision.
     if (live || !hasContent) {
+      const values = getValues();
+      if (values.iconKey && values.iconKey !== project?.iconKey) {
+        await cleanupUpload(values.iconKey);
+      }
+      if (
+        values.homepageImageKey &&
+        values.homepageImageKey !== project?.homepageImageKey
+      ) {
+        await cleanupUpload(values.homepageImageKey);
+      }
       router.push(`${base}/projects`);
       return;
     }
@@ -148,7 +164,7 @@ export function ProjectForm({
   // a second save — which, with no unique constraint on a project, inserts a
   // second row.
   async function saveDraft() {
-    if (leavingBusy || homepageImageUploadPending) return;
+    if (leavingBusy || imageUploadPending) return;
     setLeavingBusy(true);
     try {
       const values = getValues();
@@ -199,14 +215,14 @@ export function ProjectForm({
             type="button"
             variant="ghost"
             onClick={cancel}
-            disabled={homepageImageUploadPending}
+            disabled={imageUploadPending}
           >
             Cancel
           </Button>
           <Button
             type="submit"
             form="project-form"
-            disabled={isSubmitting || homepageImageUploadPending}
+            disabled={isSubmitting || imageUploadPending}
           >
             {isSubmitting ? (
               <LoaderCircle data-icon="inline-start" className="animate-spin" />
@@ -331,10 +347,12 @@ export function ProjectForm({
           {iconName === "custom" ? (
             <>
               <FieldRow label="Image" align="start">
-                <UploadField
+                <ProjectImageField
                   resourceType="icon"
                   value={iconKey}
+                  initialValue={project?.iconKey ?? undefined}
                   onChange={(key) => setValue("iconKey", key)}
+                  onPendingChange={trackImageUpload}
                   error={errors.iconKey?.message}
                 />
               </FieldRow>
@@ -357,11 +375,12 @@ export function ProjectForm({
             This is separate from the project icon.
           </FieldNote>
           <FieldRow label="Image" align="start">
-            <UploadField
+            <ProjectImageField
               resourceType="project-image"
               value={homepageImageKey}
+              initialValue={project?.homepageImageKey ?? undefined}
               onChange={(key) => setValue("homepageImageKey", key)}
-              onPendingChange={setHomepageImageUploadPending}
+              onPendingChange={trackImageUpload}
               error={errors.homepageImageKey?.message}
             />
           </FieldRow>
@@ -380,7 +399,7 @@ export function ProjectForm({
         onOpenChange={setLeaving}
         onDiscard={discard}
         onSaveDraft={saveDraft}
-        saving={leavingBusy || homepageImageUploadPending}
+        saving={leavingBusy || imageUploadPending}
       />
     </AdminPage>
   );
