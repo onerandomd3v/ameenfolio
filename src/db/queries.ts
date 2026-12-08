@@ -80,6 +80,14 @@ function canQueryDatabase() {
   return Boolean(process.env.DATABASE_URL);
 }
 
+function homepageProjectOrder() {
+  return [
+    desc(projects.pinnedAt),
+    desc(projects.createdAt),
+    asc(projects.id),
+  ] as const;
+}
+
 // Uncached, for the same reason as getAllPublishedProjects below. The version
 // suffix this key carried ("public-portfolio-v8") is the tell: bumping it is
 // how the cache was being busted, because tag invalidation was not reaching it.
@@ -134,7 +142,7 @@ export async function getPublicPortfolio() {
       .where(and(eq(projects.published, true), isNotNull(projects.pinnedAt)))
       // Newest pin first. The page splits this list into cards and rows by
       // position, so it has to arrive whole rather than clipped to the cards.
-      .orderBy(desc(projects.pinnedAt))
+      .orderBy(...homepageProjectOrder())
       .limit(MAX_PINNED_PROJECTS),
     db
       .select()
@@ -264,9 +272,13 @@ export async function getAllPublishedProjects() {
     .select()
     .from(projects)
     .where(eq(projects.published, true))
-    // No pin order here: the archive is everything, newest first.
-    .orderBy(desc(projects.createdAt));
-  return withProjectDetails(rows);
+    // Keep the homepage's pinned sequence first, then retain newest-first order
+    // for the rest of the published archive.
+    .orderBy(
+      desc(sql`(${projects.pinnedAt} is not null)`),
+      ...homepageProjectOrder(),
+    );
+  return withProjectArticles(await withProjectDetails(rows));
 }
 
 export async function getAdminProjects() {
@@ -328,7 +340,7 @@ export async function getAdminProjectArticleOptions(): Promise<
     .orderBy(desc(posts.updatedAt));
 }
 
-async function withProjectArticles(rows: Project[]) {
+async function withProjectArticles<T extends Project>(rows: T[]) {
   if (!rows.length) return [];
 
   try {
