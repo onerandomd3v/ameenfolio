@@ -21,24 +21,34 @@ import { projectIconOptions } from "@/config/project-icons";
 import type { Project, ProjectHighlight } from "@/db/schema";
 import { cleanupUpload } from "@/lib/storage/cleanup-upload";
 import { useAdminBase } from "@/lib/use-admin-base";
-import { projectSchema, type ProjectInput } from "@/lib/validation";
+import { projectFormSchema, type ProjectFormInput } from "@/lib/validation";
 import { MAX_CARD_WORDS, countWords } from "@/lib/word-count";
 
-const emptyProject: ProjectInput = {
+type ProjectArticleOption = {
+  id: string;
+  title: string;
+  slug: string;
+  published: boolean;
+};
+
+const emptyProject: ProjectFormInput = {
   title: "",
   shortDescription: "",
   url: "",
   iconName: "custom",
   homepageImageKey: undefined,
   highlights: [],
+  articlePostIds: [],
 };
 
 export function ProjectForm({
   project,
   highlights = [],
+  postOptions = [],
 }: {
-  project?: Project;
+  project?: Project & { articlePostIds?: string[] };
   highlights?: ProjectHighlight[];
+  postOptions?: ProjectArticleOption[];
 }) {
   const router = useRouter();
   const base = useAdminBase();
@@ -50,8 +60,8 @@ export function ProjectForm({
     setPendingImageUploads((count) => Math.max(0, count + (pending ? 1 : -1)));
   const live = Boolean(project?.published);
 
-  const form = useForm<ProjectInput>({
-    resolver: zodResolver(projectSchema),
+  const form = useForm<ProjectFormInput>({
+    resolver: zodResolver(projectFormSchema),
     defaultValues: project
       ? {
           title: project.title,
@@ -66,6 +76,7 @@ export function ProjectForm({
             body: item.body,
             displayOrder: index,
           })),
+          articlePostIds: project.articlePostIds ?? [],
         }
       : emptyProject,
   });
@@ -82,6 +93,7 @@ export function ProjectForm({
   const iconName = useWatch({ control, name: "iconName" });
   const iconKey = useWatch({ control, name: "iconKey" });
   const homepageImageKey = useWatch({ control, name: "homepageImageKey" });
+  const articlePostIds = useWatch({ control, name: "articlePostIds" }) ?? [];
   const description = useWatch({ control, name: "shortDescription" }) ?? "";
   const title = useWatch({ control, name: "title" }) ?? "";
   const { fields, append, remove } = useFieldArray({
@@ -99,17 +111,21 @@ export function ProjectForm({
     (homepageImageKey && homepageImageKey !== project?.homepageImageKey),
   );
 
-  async function persist(values: ProjectInput, publish: boolean) {
+  async function persist(values: ProjectFormInput, publish: boolean) {
+    const { articlePostIds, ...projectValues } = values;
     const result = await saveProject(
       {
-        ...values,
-        highlights: (values.highlights ?? []).map((highlight, index) => ({
-          ...highlight,
-          displayOrder: index,
-        })),
+        ...projectValues,
+        highlights: (projectValues.highlights ?? []).map(
+          (highlight, index) => ({
+            ...highlight,
+            displayOrder: index,
+          }),
+        ),
       },
       project?.id,
       publish,
+      articlePostIds,
     );
     if (!result.ok) {
       if (values.iconKey && values.iconKey !== project?.iconKey) {
@@ -124,7 +140,7 @@ export function ProjectForm({
         setValue("homepageImageKey", undefined);
       }
       Object.entries(result.fields ?? {}).forEach(([name, messages]) =>
-        setError(name as keyof ProjectInput, { message: messages[0] }),
+        setError(name as keyof ProjectFormInput, { message: messages[0] }),
       );
       toast.error(result.message);
       return false;
@@ -132,7 +148,7 @@ export function ProjectForm({
     return true;
   }
 
-  async function post(values: ProjectInput) {
+  async function post(values: ProjectFormInput) {
     if (!(await persist(values, true))) return;
     toast.success(live ? "Project updated." : "Project posted.");
     router.push(`${base}/projects`);
@@ -384,6 +400,73 @@ export function ProjectForm({
               error={errors.homepageImageKey?.message}
             />
           </FieldRow>
+
+          <SectionHeading
+            className="mt-8"
+            meta={`${articlePostIds.length} selected`}
+          >
+            Articles
+          </SectionHeading>
+          <FieldNote>
+            Link writing to this project. Published articles appear in the
+            project&apos;s homepage article list.
+          </FieldNote>
+          <Controller
+            control={control}
+            name="articlePostIds"
+            render={({ field }) => (
+              <FieldRow label="Linked articles" align="start">
+                {postOptions.length ? (
+                  <div
+                    role="group"
+                    aria-label="Articles linked to this project"
+                    className="max-h-64 divide-y divide-border/60 overflow-y-auto"
+                  >
+                    {postOptions.map((post) => {
+                      const checked = (field.value ?? []).includes(post.id);
+                      return (
+                        <label
+                          key={post.id}
+                          htmlFor={`project-article-${post.id}`}
+                          className="flex min-h-11 cursor-pointer items-center gap-3 py-2"
+                        >
+                          <input
+                            id={`project-article-${post.id}`}
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(event) => {
+                              const current = field.value ?? [];
+                              field.onChange(
+                                event.currentTarget.checked
+                                  ? [...current, post.id]
+                                  : current.filter((id) => id !== post.id),
+                              );
+                            }}
+                            className="size-4 shrink-0 accent-foreground"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] text-foreground">
+                              {post.title}
+                            </span>
+                            <span className="block truncate font-mono text-[10px] text-muted-foreground">
+                              /writing/{post.slug}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-[10px] text-muted-foreground">
+                            {post.published ? "Published" : "Draft"}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="py-2 text-[12px] text-muted-foreground">
+                    No articles yet. Add one from Writing first.
+                  </p>
+                )}
+              </FieldRow>
+            )}
+          />
 
           <FieldNote>
             {live

@@ -1,9 +1,15 @@
 import type { Project } from "@/db/schema";
 import { AssetIcon } from "@/components/portfolio/asset-icon";
+import { ProjectArticlesButton } from "@/components/portfolio/project-articles-button";
+import type { ProjectArticleSummary } from "@/db/queries";
 
 // Compact homepage project entry with the project mark and year, following
 // the reference Highlights list.
-export function ProjectRow({ project }: { project: Project }) {
+export function ProjectRow({
+  project,
+}: {
+  project: Project & { articles?: ProjectArticleSummary[] };
+}) {
   const destination = project.url ?? project.githubUrl;
   const content = (
     <>
@@ -31,34 +37,41 @@ export function ProjectRow({ project }: { project: Project }) {
           {project.shortDescription}
         </p>
       </div>
-      <span className="shrink-0 self-start pt-0.5 text-xs italic text-muted-foreground">
-        {project.createdAt.getFullYear()}
-      </span>
     </>
   );
   const className =
-    "group flex items-start gap-3 border-b border-border py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:gap-4";
+    "flex items-start gap-3 border-b border-border py-4 sm:gap-4";
 
-  return destination ? (
-    <a
-      href={destination}
-      target="_blank"
-      rel="noreferrer"
-      data-bippy-reaction="curious"
-      data-bippy-project
-      data-bippy-safe-zone
-      className={className}
-    >
-      {content}
-    </a>
-  ) : (
-    <div
-      data-bippy-reaction="curious"
-      data-bippy-project
-      data-bippy-safe-zone
-      className={className}
-    >
-      {content}
+  return (
+    <div className={className}>
+      {destination ? (
+        <a
+          href={destination}
+          target="_blank"
+          rel="noreferrer"
+          data-bippy-reaction="curious"
+          data-bippy-project
+          data-bippy-safe-zone
+          className="group flex min-w-0 flex-1 items-start gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:gap-4"
+        >
+          {content}
+        </a>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
+          {content}
+        </div>
+      )}
+      <div className="ml-auto flex shrink-0 items-start gap-2.5 pt-0.5 sm:gap-3">
+        {project.articles?.length ? (
+          <ProjectArticlesButton
+            projectTitle={project.title}
+            articles={project.articles}
+          />
+        ) : null}
+        <span className="shrink-0 whitespace-nowrap pt-px text-xs italic text-muted-foreground">
+          {project.createdAt.getFullYear()}
+        </span>
+      </div>
     </div>
   );
 }

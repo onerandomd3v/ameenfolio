@@ -17,6 +17,7 @@ import {
   nowSection,
   postLinks,
   posts,
+  projectPosts,
   projects,
   projectHighlights,
   experiences,
@@ -182,10 +183,12 @@ export async function getPublicPortfolio() {
       }),
   ]);
 
+  const projectsWithArticles = await withProjectArticles(projectRows);
+
   return {
     settings: settingsRows[0] ?? defaultSiteSettings,
     now: toPublicNow(nowSectionRows[0], nowLinkRows),
-    projects: projectRows,
+    projects: projectsWithArticles,
     experiences: await withExperienceDetails(experienceRows),
     recognitions: await withRecognitionDetails(recognitionRows),
     techStack: techStackRows,
@@ -271,18 +274,107 @@ export async function getAdminProjects() {
 }
 
 export async function getAdminProject(id: string) {
-  const [rows, highlights] = await Promise.all([
+  const [rows, highlights, articleRows] = await Promise.all([
     getDb().select().from(projects).where(eq(projects.id, id)),
     getDb()
       .select()
       .from(projectHighlights)
       .where(eq(projectHighlights.projectId, id))
       .orderBy(asc(projectHighlights.displayOrder)),
+    getDb()
+      .select({ postId: projectPosts.postId })
+      .from(projectPosts)
+      .where(eq(projectPosts.projectId, id))
+      .orderBy(asc(projectPosts.displayOrder)),
   ]);
-  return rows[0] ? { ...rows[0], highlights } : null;
+  return rows[0]
+    ? {
+        ...rows[0],
+        highlights,
+        articlePostIds: articleRows.map((row) => row.postId),
+      }
+    : null;
 }
 
-export type PublicProject = Project & { highlights: ProjectHighlight[] };
+export type ProjectArticleSummary = {
+  title: string;
+  slug: string;
+  publishedAt: Date;
+};
+
+export type PublicProject = Project & {
+  highlights: ProjectHighlight[];
+  articles?: ProjectArticleSummary[];
+};
+
+export type AdminProjectArticleOption = {
+  id: string;
+  title: string;
+  slug: string;
+  published: boolean;
+};
+
+export async function getAdminProjectArticleOptions(): Promise<
+  AdminProjectArticleOption[]
+> {
+  return getDb()
+    .select({
+      id: posts.id,
+      title: posts.title,
+      slug: posts.slug,
+      published: posts.published,
+    })
+    .from(posts)
+    .orderBy(desc(posts.updatedAt));
+}
+
+async function withProjectArticles(rows: Project[]) {
+  if (!rows.length) return [];
+
+  try {
+    const articleRows = await getDb()
+      .select({
+        projectId: projectPosts.projectId,
+        title: posts.title,
+        slug: posts.slug,
+        publishedAt: posts.publishedAt,
+        displayOrder: projectPosts.displayOrder,
+      })
+      .from(projectPosts)
+      .innerJoin(posts, eq(projectPosts.postId, posts.id))
+      .where(
+        and(
+          inArray(
+            projectPosts.projectId,
+            rows.map((row) => row.id),
+          ),
+          eq(posts.published, true),
+        ),
+      )
+      .orderBy(asc(projectPosts.displayOrder), desc(posts.publishedAt));
+
+    const byProject = new Map<string, ProjectArticleSummary[]>();
+    for (const article of articleRows) {
+      const list = byProject.get(article.projectId) ?? [];
+      list.push({
+        title: article.title,
+        slug: article.slug,
+        publishedAt: article.publishedAt,
+      });
+      byProject.set(article.projectId, list);
+    }
+
+    return rows.map((row) => ({
+      ...row,
+      articles: byProject.get(row.id) ?? [],
+    }));
+  } catch (error) {
+    logServer("error", "query.project_articles_failed", {
+      error: String(error),
+    });
+    return rows.map((row) => ({ ...row, articles: [] }));
+  }
+}
 
 async function withProjectDetails(rows: Project[]): Promise<PublicProject[]> {
   if (!rows.length) return [];
