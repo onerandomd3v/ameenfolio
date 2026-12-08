@@ -28,7 +28,6 @@ type ProjectArticleOption = {
   id: string;
   title: string;
   slug: string;
-  published: boolean;
 };
 
 const emptyProject: ProjectFormInput = {
