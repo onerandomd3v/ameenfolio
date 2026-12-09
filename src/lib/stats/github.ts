@@ -20,6 +20,21 @@ export type GithubStats = {
   longestStreakEnd: Date | null;
   firstContributionAt: Date | null;
   contributionDays: { date: string; count: number }[];
+  diagnostics: {
+    windows: {
+      calendarTotal: number;
+      restrictedContributionCount: number;
+      hasRestrictedContributions: boolean;
+    }[];
+  };
+};
+
+type GithubContributionWindow = ContributionCalendar & {
+  hasAnyRestrictedContributions: boolean;
+  restrictedContributionsCount: number;
+  contributionCalendar: ContributionCalendar["contributionCalendar"] & {
+    totalContributions: number;
+  };
 };
 
 async function graphql<T>(
@@ -82,13 +97,18 @@ export async function fetchGithubStats(
     .map(
       (window, index) =>
         `w${index}: contributionsCollection(from: "${window.from.toISOString()}", to: "${window.to.toISOString()}") {
-          contributionCalendar { weeks { contributionDays { date contributionCount } } }
+          hasAnyRestrictedContributions
+          restrictedContributionsCount
+          contributionCalendar {
+            totalContributions
+            weeks { contributionDays { date contributionCount } }
+          }
         }`,
     )
     .join("\n");
 
   const calendars = await graphql<{
-    user: Record<string, ContributionCalendar>;
+    user: Record<string, GithubContributionWindow>;
   }>(
     `query ($login: String!) {
       user(login: $login) {
@@ -99,10 +119,20 @@ export async function fetchGithubStats(
     token,
   );
 
-  const days = mergeContributionDays(Object.values(calendars.user));
+  const collections = Object.values(calendars.user);
+  const days = mergeContributionDays(collections);
 
   return {
     ...summarizeContributions(days),
     contributionDays: days,
+    diagnostics: {
+      windows: collections.map((collection) => ({
+        calendarTotal: collection.contributionCalendar.totalContributions,
+        restrictedContributionCount:
+          collection.restrictedContributionsCount,
+        hasRestrictedContributions:
+          collection.hasAnyRestrictedContributions,
+      })),
+    },
   };
 }
