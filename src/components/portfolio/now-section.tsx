@@ -18,7 +18,7 @@ export function NowSection({ section }: { section: PublicNow | null }) {
         <>
           <div className="mt-5 space-y-3 text-pretty text-[17px] font-medium leading-8 text-foreground">
             {section.description
-              .split(/\r?\n/)
+              .split(/\r\n|\r|\n/)
               .map((paragraph) => paragraph.trim())
               .filter(Boolean)
               .map((paragraph, index) => (
