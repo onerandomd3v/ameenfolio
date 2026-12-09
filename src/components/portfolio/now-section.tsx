@@ -16,9 +16,15 @@ export function NowSection({ section }: { section: PublicNow | null }) {
       <SectionHeading id="now-heading" title="Now" />
       {section ? (
         <>
-          <p className="mt-5 text-pretty text-[17px] font-medium leading-8 text-foreground">
-            {section.description}
-          </p>
+          <div className="mt-5 space-y-3 text-pretty text-[17px] font-medium leading-8 text-foreground">
+            {section.description
+              .split(/\r\n|\r|\n/)
+              .map((paragraph) => paragraph.trim())
+              .filter(Boolean)
+              .map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+          </div>
 
           {section.links.length ? (
             <ul className="mt-4 flex flex-wrap gap-2">
