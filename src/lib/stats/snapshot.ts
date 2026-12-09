@@ -66,7 +66,8 @@ async function runRefresh(): Promise<GithubStats | null> {
       env.GITHUB_STATS_USERNAME!,
       env.GITHUB_STATS_TOKEN!,
     );
-    const values = { ...stats, fetchedAt: new Date() };
+    const { diagnostics, ...snapshotStats } = stats;
+    const values = { ...snapshotStats, fetchedAt: new Date() };
 
     await getDb()
       .insert(statsSnapshot)
@@ -77,6 +78,10 @@ async function runRefresh(): Promise<GithubStats | null> {
       contributions: stats.contributions,
       currentStreak: stats.currentStreak,
       longestStreak: stats.longestStreak,
+      githubTokenHasReadUserScope: diagnostics.tokenHasReadUserScope,
+      githubTokenOwnerMatchesUsername:
+        diagnostics.tokenOwnerMatchesGithubUsername,
+      githubContributionWindows: diagnostics.windows,
     });
     return stats;
   } catch (error) {
