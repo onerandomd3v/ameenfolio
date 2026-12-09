@@ -78,6 +78,7 @@ async function runRefresh(): Promise<GithubStats | null> {
       contributions: stats.contributions,
       currentStreak: stats.currentStreak,
       longestStreak: stats.longestStreak,
+      githubTokenHasReadUserScope: diagnostics.tokenHasReadUserScope,
       githubContributionWindows: diagnostics.windows,
     });
     return stats;

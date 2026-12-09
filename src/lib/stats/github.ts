@@ -21,6 +21,7 @@ export type GithubStats = {
   firstContributionAt: Date | null;
   contributionDays: { date: string; count: number }[];
   diagnostics: {
+    tokenHasReadUserScope: boolean | null;
     windows: {
       calendarTotal: number;
       restrictedContributionCount: number;
@@ -71,22 +72,46 @@ async function graphql<T>(
   return payload.data;
 }
 
+async function tokenHasReadUserScope(token: string): Promise<boolean | null> {
+  try {
+    const response = await fetch("https://api.github.com/", {
+      headers: { authorization: `bearer ${token}` },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      cache: "no-store",
+    });
+
+    if (!response.ok) return null;
+    const scopesHeader = response.headers.get("x-oauth-scopes");
+    if (scopesHeader === null) return null;
+
+    const scopes = scopesHeader.split(",").map((scope) => scope.trim());
+    return scopes.includes("read:user") || scopes.includes("user");
+  } catch {
+    // Scope headers are an optional diagnostic. A failure here must not block
+    // an otherwise successful contribution refresh.
+    return null;
+  }
+}
+
 export async function fetchGithubStats(
   login: string,
   token: string,
   now = new Date(),
 ): Promise<GithubStats> {
-  const account = await graphql<{ user: { createdAt: string } | null }>(
-    `
-      query ($login: String!) {
-        user(login: $login) {
-          createdAt
+  const [account, tokenScope] = await Promise.all([
+    graphql<{ user: { createdAt: string } | null }>(
+      `
+        query ($login: String!) {
+          user(login: $login) {
+            createdAt
+          }
         }
-      }
-    `,
-    { login },
-    token,
-  );
+      `,
+      { login },
+      token,
+    ),
+    tokenHasReadUserScope(token),
+  ]);
 
   if (!account.user) {
     throw new Error(`GitHub user "${login}" not found`);
@@ -126,12 +151,11 @@ export async function fetchGithubStats(
     ...summarizeContributions(days),
     contributionDays: days,
     diagnostics: {
+      tokenHasReadUserScope: tokenScope,
       windows: collections.map((collection) => ({
         calendarTotal: collection.contributionCalendar.totalContributions,
-        restrictedContributionCount:
-          collection.restrictedContributionsCount,
-        hasRestrictedContributions:
-          collection.hasAnyRestrictedContributions,
+        restrictedContributionCount: collection.restrictedContributionsCount,
+        hasRestrictedContributions: collection.hasAnyRestrictedContributions,
       })),
     },
   };
