@@ -22,6 +22,7 @@ export type GithubStats = {
   contributionDays: { date: string; count: number }[];
   diagnostics: {
     tokenHasReadUserScope: boolean | null;
+    tokenOwnerMatchesGithubUsername: boolean | null;
     windows: {
       calendarTotal: number;
       restrictedContributionCount: number;
@@ -99,9 +100,15 @@ export async function fetchGithubStats(
   now = new Date(),
 ): Promise<GithubStats> {
   const [account, tokenScope] = await Promise.all([
-    graphql<{ user: { createdAt: string } | null }>(
+    graphql<{
+      viewer: { login: string } | null;
+      user: { createdAt: string } | null;
+    }>(
       `
         query ($login: String!) {
+          viewer {
+            login
+          }
           user(login: $login) {
             createdAt
           }
@@ -152,6 +159,9 @@ export async function fetchGithubStats(
     contributionDays: days,
     diagnostics: {
       tokenHasReadUserScope: tokenScope,
+      tokenOwnerMatchesGithubUsername: account.viewer
+        ? account.viewer.login.toLowerCase() === login.toLowerCase()
+        : null,
       windows: collections.map((collection) => ({
         calendarTotal: collection.contributionCalendar.totalContributions,
         restrictedContributionCount: collection.restrictedContributionsCount,
