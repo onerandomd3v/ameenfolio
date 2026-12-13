@@ -72,6 +72,16 @@ export function StatsStrip({
   hackathonWins,
   projectCount,
 }: StatsStripProps) {
+  const longestStreakDate = dateRange(
+    snapshot?.longestStreakStart ?? null,
+    snapshot?.longestStreakEnd ?? null,
+  );
+  const compactLongestStreakDate = dateRange(
+    snapshot?.longestStreakStart ?? null,
+    snapshot?.longestStreakEnd ?? null,
+    true,
+  );
+
   const cells: StatCell[] = [
     {
       // Keyed on the snapshot existing, not on the number being truthy. Zero is
@@ -109,12 +119,18 @@ export function StatsStrip({
             {/* The star carries the meaning visually; without this the row
                 reads as a bare second number to a screen reader. */}
             <span className="sr-only">best streak </span>
-            {[
-              `${snapshot.longestStreak}D`,
-              dateRange(snapshot.longestStreakStart, snapshot.longestStreakEnd),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            <span className="whitespace-nowrap">
+              {snapshot.longestStreak}D
+              {longestStreakDate ? (
+                <>
+                  {" · "}
+                  <span className="sm:hidden">{longestStreakDate}</span>
+                  <span className="hidden sm:inline">
+                    {compactLongestStreakDate}
+                  </span>
+                </>
+              ) : null}
+            </span>
           </>
         ) : null,
       ],
