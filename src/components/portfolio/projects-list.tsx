@@ -4,6 +4,7 @@ import { createElement, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronDown, Globe2 } from "lucide-react";
 import { AssetIcon } from "@/components/portfolio/asset-icon";
+import { ProjectArticlesButton } from "@/components/portfolio/project-articles-button";
 import { GitHubIcon } from "@/components/icons/brand-icons";
 import { getProjectIcon } from "@/config/project-icons";
 import type { PublicProject } from "@/db/queries";
@@ -120,6 +121,12 @@ export function ProjectsList({ projects }: { projects: PublicProject[] }) {
                     {project.title}
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
+                    {project.articles?.length ? (
+                      <ProjectArticlesButton
+                        projectTitle={project.title}
+                        articles={project.articles}
+                      />
+                    ) : null}
                     <ActionLink href={githubUrl} label="GitHub">
                       <GitHubIcon className="size-4" aria-hidden="true" />
                     </ActionLink>

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 type AssetIconProps = {
   objectKey: string | null;
   alt: string;
-  size?: "xxs" | "xs" | "sm" | "default" | "project";
+  size?: "xxs" | "xs" | "sm" | "default" | "project" | "project-thumb";
   // Rendered as a lettered tile when no icon has been uploaded. Callers that
   // want a real placeholder pass one; the rest keep the generic mark.
   fallbackLabel?: string;
@@ -36,9 +36,11 @@ export function AssetIcon({
         ? "size-5 rounded-[3px]"
         : size === "sm"
           ? "size-8 rounded-xl border bg-background p-2"
-          : size === "project"
-            ? "h-auto max-h-8 w-auto max-w-8 rounded-[5px]"
-            : "size-11 rounded-xl border bg-background p-2",
+          : size === "project-thumb"
+            ? "size-16 object-cover sm:size-[68px]"
+            : size === "project"
+              ? "h-auto max-h-8 w-auto max-w-8 rounded-[5px]"
+              : "size-11 rounded-xl border bg-background p-2",
   );
 
   if (!objectKey) {
@@ -98,9 +100,11 @@ export function AssetIcon({
             ? 20
             : size === "sm"
               ? 32
-              : size === "project"
-                ? 28
-                : 44
+              : size === "project-thumb"
+                ? 68
+                : size === "project"
+                  ? 28
+                  : 44
       }
       height={
         size === "xxs"
@@ -109,9 +113,11 @@ export function AssetIcon({
             ? 20
             : size === "sm"
               ? 32
-              : size === "project"
-                ? 28
-                : 44
+              : size === "project-thumb"
+                ? 68
+                : size === "project"
+                  ? 28
+                  : 44
       }
       alt={alt}
       className={classes}

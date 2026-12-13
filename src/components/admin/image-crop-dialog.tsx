@@ -70,10 +70,12 @@ export function ImageCropDialog({
   return (
     <Dialog
       open={Boolean(sourceUrl)}
-      onOpenChange={(open) => !open && onCancel()}
+      onOpenChange={(open) => !open && !pending && onCancel()}
     >
       <DialogContent
         showCloseButton={false}
+        onEscapeKeyDown={(event) => pending && event.preventDefault()}
+        onPointerDownOutside={(event) => pending && event.preventDefault()}
         className="admin-theme gap-4 p-4 sm:max-w-[360px] sm:p-5"
       >
         <DialogHeader>
@@ -149,6 +151,7 @@ export function ImageCropDialog({
           <Button
             type="button"
             variant="outline"
+            disabled={pending}
             onClick={onCancel}
             className="max-sm:w-full"
           >

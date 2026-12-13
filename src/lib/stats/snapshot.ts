@@ -6,9 +6,9 @@ import { getServerEnv } from "@/lib/env";
 import { logServer } from "@/lib/logger";
 import { fetchGithubStats, type GithubStats } from "@/lib/stats/github";
 
-// Long enough that a busy day costs a handful of GitHub calls, short enough
-// that a streak is never more than a quarter-day out of date.
-const STALE_AFTER_MS = 6 * 60 * 60 * 1000;
+// Refresh at most once per minute during active traffic. This keeps the
+// displayed snapshot near-live without making a GitHub request on every view.
+const STALE_AFTER_MS = 60 * 1000;
 
 export function isSnapshotStale(
   snapshot: Pick<StatsSnapshot, "fetchedAt"> | null,
@@ -66,7 +66,8 @@ async function runRefresh(): Promise<GithubStats | null> {
       env.GITHUB_STATS_USERNAME!,
       env.GITHUB_STATS_TOKEN!,
     );
-    const values = { ...stats, fetchedAt: new Date() };
+    const { diagnostics, ...snapshotStats } = stats;
+    const values = { ...snapshotStats, fetchedAt: new Date() };
 
     await getDb()
       .insert(statsSnapshot)
@@ -77,6 +78,10 @@ async function runRefresh(): Promise<GithubStats | null> {
       contributions: stats.contributions,
       currentStreak: stats.currentStreak,
       longestStreak: stats.longestStreak,
+      githubTokenHasReadUserScope: diagnostics.tokenHasReadUserScope,
+      githubTokenOwnerMatchesUsername:
+        diagnostics.tokenOwnerMatchesGithubUsername,
+      githubContributionWindows: diagnostics.windows,
     });
     return stats;
   } catch (error) {

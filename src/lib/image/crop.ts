@@ -3,6 +3,7 @@ import "client-only";
 import type { Area } from "react-easy-crop";
 
 const PROFILE_IMAGE_SIZE = 512;
+const PROJECT_IMAGE_SIZE = 1080;
 // Recognition images are the artefact itself — a certificate, an award photo —
 // shown as the largest thing in the modal and often the only reason to open it.
 // 1080 is the ceiling worth storing: it stays sharp on a 2× screen at the size
@@ -87,6 +88,11 @@ export async function cropProfileImage(source: string, area: Area) {
 export async function cropIconImage(source: string, area: Area) {
   const blob = await cropToSquare(source, area, ICON_IMAGE_SIZE);
   return new File([blob], "icon.webp", { type: "image/webp" });
+}
+
+export async function cropProjectImage(source: string, area: Area) {
+  const blob = await cropToSquare(source, area, PROJECT_IMAGE_SIZE);
+  return new File([blob], "project-image.webp", { type: "image/webp" });
 }
 
 export async function cropRecognitionImage(source: string) {

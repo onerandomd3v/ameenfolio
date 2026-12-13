@@ -1,9 +1,6 @@
-// The homepage shows projects in two tiers off one ordered list. The first
-// eight get a card each; anything after that drops to a compact row, so the
-// section can keep growing without the grid turning into a wall of panels.
-export const HOMEPAGE_CARD_PROJECTS = 8;
-export const MAX_PINNED_PROJECTS = 12;
-export const MAX_PINNED_POSTS = 5;
+// The homepage shows up to eight pinned projects in one compact list.
+export const MAX_PINNED_PROJECTS = 8;
+export const MAX_PINNED_POSTS = 6;
 export const MAX_PINNED_RECOGNITIONS = 12;
 export const MAX_NOW_LINKS = 4;
 
@@ -25,13 +22,6 @@ export function canAddNowLink(existingLinks: number) {
 
 // Position decides the tier, nothing on the project itself: the list has
 // already been sorted by pin time when it gets here.
-export function splitHomepageProjects<T>(homepageProjects: T[]) {
-  return {
-    cards: homepageProjects.slice(0, HOMEPAGE_CARD_PROJECTS),
-    rows: homepageProjects.slice(HOMEPAGE_CARD_PROJECTS),
-  };
-}
-
 // What the admin prints beside a pinned row. Rank is a rendering of pin order,
 // never a stored number — which is what makes two #1s or a gap at #3
 // impossible, the failure mode the old display_order integers had.

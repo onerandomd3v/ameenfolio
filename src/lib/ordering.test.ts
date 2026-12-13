@@ -5,22 +5,20 @@ import {
   canPinPost,
   canPinProject,
   canPinRecognition,
-  HOMEPAGE_CARD_PROJECTS,
   MAX_NOW_LINKS,
   MAX_PINNED_POSTS,
   MAX_PINNED_PROJECTS,
   MAX_PINNED_RECOGNITIONS,
   pinRank,
-  splitHomepageProjects,
 } from "@/lib/ordering";
 
 describe("portfolio ordering", () => {
-  it("prevents a thirteenth pinned project", () => {
+  it("prevents a ninth pinned project", () => {
     expect(canPinProject(MAX_PINNED_PROJECTS - 1)).toBe(true);
     expect(canPinProject(MAX_PINNED_PROJECTS)).toBe(false);
   });
 
-  it("prevents a sixth pinned post", () => {
+  it("prevents a seventh pinned post", () => {
     expect(canPinPost(MAX_PINNED_POSTS - 1)).toBe(true);
     expect(canPinPost(MAX_PINNED_POSTS)).toBe(false);
   });
@@ -35,19 +33,8 @@ describe("portfolio ordering", () => {
     expect(canAddNowLink(MAX_NOW_LINKS)).toBe(false);
   });
 
-  it("gives the first eight a card and sends the rest to rows", () => {
-    const all = Array.from({ length: MAX_PINNED_PROJECTS }, (_, i) => i);
-    const { cards, rows } = splitHomepageProjects(all);
-    expect(cards).toHaveLength(HOMEPAGE_CARD_PROJECTS);
-    expect(rows).toEqual([8, 9, 10, 11]);
-  });
-
-  // The row tier is an overflow, so a short list must not render an empty
-  // divided block under the grid.
-  it("leaves the row tier empty until the cards are full", () => {
-    const { cards, rows } = splitHomepageProjects([1, 2, 3]);
-    expect(cards).toHaveLength(3);
-    expect(rows).toEqual([]);
+  it("limits homepage project count to eight", () => {
+    expect(MAX_PINNED_PROJECTS).toBe(8);
   });
 
   it("sorts display items in ascending administrator order", () => {

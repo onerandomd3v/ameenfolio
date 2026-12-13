@@ -20,6 +20,23 @@ export type GithubStats = {
   longestStreakEnd: Date | null;
   firstContributionAt: Date | null;
   contributionDays: { date: string; count: number }[];
+  diagnostics: {
+    tokenHasReadUserScope: boolean | null;
+    tokenOwnerMatchesGithubUsername: boolean | null;
+    windows: {
+      calendarTotal: number;
+      restrictedContributionCount: number;
+      hasRestrictedContributions: boolean;
+    }[];
+  };
+};
+
+type GithubContributionWindow = ContributionCalendar & {
+  hasAnyRestrictedContributions: boolean;
+  restrictedContributionsCount: number;
+  contributionCalendar: ContributionCalendar["contributionCalendar"] & {
+    totalContributions: number;
+  };
 };
 
 async function graphql<T>(
@@ -56,22 +73,52 @@ async function graphql<T>(
   return payload.data;
 }
 
+async function tokenHasReadUserScope(token: string): Promise<boolean | null> {
+  try {
+    const response = await fetch("https://api.github.com/", {
+      headers: { authorization: `bearer ${token}` },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      cache: "no-store",
+    });
+
+    if (!response.ok) return null;
+    const scopesHeader = response.headers.get("x-oauth-scopes");
+    if (scopesHeader === null) return null;
+
+    const scopes = scopesHeader.split(",").map((scope) => scope.trim());
+    return scopes.includes("read:user") || scopes.includes("user");
+  } catch {
+    // Scope headers are an optional diagnostic. A failure here must not block
+    // an otherwise successful contribution refresh.
+    return null;
+  }
+}
+
 export async function fetchGithubStats(
   login: string,
   token: string,
   now = new Date(),
 ): Promise<GithubStats> {
-  const account = await graphql<{ user: { createdAt: string } | null }>(
-    `
-      query ($login: String!) {
-        user(login: $login) {
-          createdAt
+  const [account, tokenScope] = await Promise.all([
+    graphql<{
+      viewer: { login: string } | null;
+      user: { createdAt: string } | null;
+    }>(
+      `
+        query ($login: String!) {
+          viewer {
+            login
+          }
+          user(login: $login) {
+            createdAt
+          }
         }
-      }
-    `,
-    { login },
-    token,
-  );
+      `,
+      { login },
+      token,
+    ),
+    tokenHasReadUserScope(token),
+  ]);
 
   if (!account.user) {
     throw new Error(`GitHub user "${login}" not found`);
@@ -82,13 +129,18 @@ export async function fetchGithubStats(
     .map(
       (window, index) =>
         `w${index}: contributionsCollection(from: "${window.from.toISOString()}", to: "${window.to.toISOString()}") {
-          contributionCalendar { weeks { contributionDays { date contributionCount } } }
+          hasAnyRestrictedContributions
+          restrictedContributionsCount
+          contributionCalendar {
+            totalContributions
+            weeks { contributionDays { date contributionCount } }
+          }
         }`,
     )
     .join("\n");
 
   const calendars = await graphql<{
-    user: Record<string, ContributionCalendar>;
+    user: Record<string, GithubContributionWindow>;
   }>(
     `query ($login: String!) {
       user(login: $login) {
@@ -99,10 +151,22 @@ export async function fetchGithubStats(
     token,
   );
 
-  const days = mergeContributionDays(Object.values(calendars.user));
+  const collections = Object.values(calendars.user);
+  const days = mergeContributionDays(collections);
 
   return {
     ...summarizeContributions(days),
     contributionDays: days,
+    diagnostics: {
+      tokenHasReadUserScope: tokenScope,
+      tokenOwnerMatchesGithubUsername: account.viewer
+        ? account.viewer.login.toLowerCase() === login.toLowerCase()
+        : null,
+      windows: collections.map((collection) => ({
+        calendarTotal: collection.contributionCalendar.totalContributions,
+        restrictedContributionCount: collection.restrictedContributionsCount,
+        hasRestrictedContributions: collection.hasAnyRestrictedContributions,
+      })),
+    },
   };
 }

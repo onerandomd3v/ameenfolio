@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getAdminProject } from "@/db/queries";
+import { getAdminProject, getAdminProjectArticleOptions } from "@/db/queries";
 import { ProjectForm } from "@/components/admin/project-form";
 
 export default async function EditProjectPage({
@@ -8,8 +8,17 @@ export default async function EditProjectPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const project = await getAdminProject(id);
+  const [project, postOptions] = await Promise.all([
+    getAdminProject(id),
+    getAdminProjectArticleOptions(),
+  ]);
   if (!project) notFound();
 
-  return <ProjectForm project={project} highlights={project.highlights} />;
+  return (
+    <ProjectForm
+      project={project}
+      highlights={project.highlights}
+      postOptions={postOptions}
+    />
+  );
 }

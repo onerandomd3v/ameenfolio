@@ -7,6 +7,11 @@ export const UPLOAD_RULES = {
     maxBytes: 2 * 1024 * 1024,
     prefix: "icons",
   },
+  "project-image": {
+    contentTypes: ["image/png", "image/jpeg", "image/webp"],
+    maxBytes: 8 * 1024 * 1024,
+    prefix: "project-images",
+  },
   profile: {
     contentTypes: ["image/png", "image/jpeg", "image/webp"],
     maxBytes: 2 * 1024 * 1024,
@@ -113,6 +118,7 @@ export function isPublicRecognitionImageKey(key: string) {
 export function isPublicMediaKey(key: string) {
   return (
     isPublicIconKey(key) ||
+    /^project-images\/\d{4}\/[a-f0-9]{48}\.(png|jpg|webp)$/.test(key) ||
     isPublicProfileKey(key) ||
     isPublicPostImageKey(key) ||
     isPublicRecognitionImageKey(key)

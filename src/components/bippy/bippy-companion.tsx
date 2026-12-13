@@ -51,7 +51,7 @@ const CODING_MESSAGE_DURATION_MS = 6_000;
 const DIALOGUE_COOLDOWN_MS = 6_500;
 const PROJECTS_DWELL_MS = 16_000;
 const AUTONOMOUS_TARGET_ATTEMPTS = 8;
-const MOBILE_VIEWPORT_QUERY = "(max-width: 480px)";
+const MOBILE_VIEWPORT_QUERY = "(max-width: 768px)";
 const MOBILE_SAFE_ZONE_PADDING = 8;
 const DESKTOP_MOVEMENT_OPTIONS: BippyMovementOptions = {
   insets: { top: 96, right: 8, bottom: 8, left: 8 },
@@ -398,13 +398,30 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
     else placeAtDefault();
 
     const resize = () => {
-      const persisted = parseSavedPosition(
-        window.localStorage.getItem(POSITION_STORAGE_KEY),
-      );
-      if (hasCustomPositionRef.current && persisted) {
-        placeFromSavedPosition(persisted);
-      } else {
-        placeAtDefault();
+      if (dragRef.current) return;
+
+      const current = positionRef.current;
+      const next = constrainToViewport(current);
+      const wasMoving = movingRef.current;
+      const previousTarget = targetRef.current;
+      if (next.x !== current.x || next.y !== current.y) place(next);
+
+      if (wasMoving) {
+        const clampedTarget = constrainToViewport(previousTarget);
+        const responsiveTarget =
+          clampedTarget.x !== previousTarget.x ||
+          clampedTarget.y !== previousTarget.y
+            ? resolveTarget(previousTarget)
+            : previousTarget;
+        if (
+          hasMeaningfulBippyTravel(next, responsiveTarget, ARRIVAL_DISTANCE)
+        ) {
+          targetRef.current = responsiveTarget;
+          movingRef.current = true;
+        } else {
+          movingRef.current = false;
+          send({ type: "ARRIVED" });
+        }
       }
     };
 
@@ -414,7 +431,7 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
       window.removeEventListener("resize", resize);
       window.visualViewport?.removeEventListener("resize", resize);
     };
-  }, [placeAtDefault, placeFromSavedPosition]);
+  }, [constrainToViewport, place, resolveTarget, send]);
 
   useEffect(() => {
     return () => {
@@ -504,30 +521,6 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
     );
     return () => window.clearTimeout(timeout);
   }, [pageVisible, send, state]);
-
-  useEffect(() => {
-    let scrolling = false;
-    let scrollEnd = 0;
-
-    const restoreOnScroll = () => {
-      if (!scrolling) {
-        scrolling = true;
-        returnToRestingPosition();
-      }
-
-      window.clearTimeout(scrollEnd);
-      scrollEnd = window.setTimeout(() => {
-        scrolling = false;
-        returnToRestingPosition();
-      }, 250);
-    };
-
-    window.addEventListener("scroll", restoreOnScroll, { passive: true });
-    return () => {
-      window.clearTimeout(scrollEnd);
-      window.removeEventListener("scroll", restoreOnScroll);
-    };
-  }, [returnToRestingPosition]);
 
   useEffect(() => {
     const inactivity = window.setInterval(() => {
@@ -624,7 +617,7 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
         return;
       }
 
-      const elapsed = Math.min((now - previous) / 16.67, 2);
+      const elapsed = Math.min((now - previous) / 16.67, 4);
       previous = now;
       const current = positionRef.current;
       const target = targetRef.current;
@@ -792,6 +785,7 @@ function BippyCompanionSurface({ pathname }: { pathname: string }) {
     lastActivityRef.current = Date.now();
     send({ type: "DRAG_END" });
 
+    place(constrainToViewport(positionRef.current));
     const size = companionSize();
     const bounds = viewportBounds();
     const maxX = Math.max(bounds.width - size, 1);

@@ -20,7 +20,16 @@ export default async function AdminWritingPage({
   ]);
 
   const showing = params.status === "draft" ? "draft" : "live";
-  const live = posts.filter((post) => post.published);
+  const live = posts
+    .filter((post) => post.published)
+    .sort((a, b) => {
+      if (a.pinnedAt && b.pinnedAt) {
+        return b.pinnedAt.getTime() - a.pinnedAt.getTime();
+      }
+      if (a.pinnedAt) return -1;
+      if (b.pinnedAt) return 1;
+      return b.publishedAt.getTime() - a.publishedAt.getTime();
+    });
   const drafts = posts.filter((post) => !post.published);
   const pinned = live.filter((post) => post.pinnedAt).length;
 

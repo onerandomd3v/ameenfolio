@@ -68,6 +68,17 @@ describe("portfolio validation", () => {
     if (result.success) expect(result.data.url).toBeUndefined();
   });
 
+  it("accepts an explicit homepage image removal", () => {
+    const result = projectSchema.safeParse({
+      title: "An unreleased project",
+      shortDescription: "A sufficiently descriptive summary.",
+      iconName: "custom",
+      homepageImageKey: null,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
   it("requires icon alt text", () => {
     const result = projectSchema.safeParse({
       title: "A project",

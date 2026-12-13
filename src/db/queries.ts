@@ -17,6 +17,7 @@ import {
   nowSection,
   postLinks,
   posts,
+  projectPosts,
   projects,
   projectHighlights,
   experiences,
@@ -79,6 +80,14 @@ function canQueryDatabase() {
   return Boolean(process.env.DATABASE_URL);
 }
 
+function homepageProjectOrder() {
+  return [
+    desc(projects.pinnedAt),
+    desc(projects.createdAt),
+    asc(projects.id),
+  ] as const;
+}
+
 // Uncached, for the same reason as getAllPublishedProjects below. The version
 // suffix this key carried ("public-portfolio-v8") is the tell: bumping it is
 // how the cache was being busted, because tag invalidation was not reaching it.
@@ -133,7 +142,7 @@ export async function getPublicPortfolio() {
       .where(and(eq(projects.published, true), isNotNull(projects.pinnedAt)))
       // Newest pin first. The page splits this list into cards and rows by
       // position, so it has to arrive whole rather than clipped to the cards.
-      .orderBy(desc(projects.pinnedAt))
+      .orderBy(...homepageProjectOrder())
       .limit(MAX_PINNED_PROJECTS),
     db
       .select()
@@ -182,10 +191,12 @@ export async function getPublicPortfolio() {
       }),
   ]);
 
+  const projectsWithArticles = await withProjectArticles(projectRows);
+
   return {
     settings: settingsRows[0] ?? defaultSiteSettings,
     now: toPublicNow(nowSectionRows[0], nowLinkRows),
-    projects: projectRows,
+    projects: projectsWithArticles,
     experiences: await withExperienceDetails(experienceRows),
     recognitions: await withRecognitionDetails(recognitionRows),
     techStack: techStackRows,
@@ -261,9 +272,13 @@ export async function getAllPublishedProjects() {
     .select()
     .from(projects)
     .where(eq(projects.published, true))
-    // No pin order here: the archive is everything, newest first.
-    .orderBy(desc(projects.createdAt));
-  return withProjectDetails(rows);
+    // Keep the homepage's pinned sequence first, then retain newest-first order
+    // for the rest of the published archive.
+    .orderBy(
+      desc(sql`(${projects.pinnedAt} is not null)`),
+      ...homepageProjectOrder(),
+    );
+  return withProjectArticles(await withProjectDetails(rows));
 }
 
 export async function getAdminProjects() {
@@ -271,18 +286,107 @@ export async function getAdminProjects() {
 }
 
 export async function getAdminProject(id: string) {
-  const [rows, highlights] = await Promise.all([
+  const [rows, highlights, articleRows] = await Promise.all([
     getDb().select().from(projects).where(eq(projects.id, id)),
     getDb()
       .select()
       .from(projectHighlights)
       .where(eq(projectHighlights.projectId, id))
       .orderBy(asc(projectHighlights.displayOrder)),
+    getDb()
+      .select({ postId: projectPosts.postId })
+      .from(projectPosts)
+      .innerJoin(posts, eq(projectPosts.postId, posts.id))
+      .where(and(eq(projectPosts.projectId, id), eq(posts.published, true)))
+      .orderBy(asc(projectPosts.displayOrder)),
   ]);
-  return rows[0] ? { ...rows[0], highlights } : null;
+  return rows[0]
+    ? {
+        ...rows[0],
+        highlights,
+        articlePostIds: articleRows.map((row) => row.postId),
+      }
+    : null;
 }
 
-export type PublicProject = Project & { highlights: ProjectHighlight[] };
+export type ProjectArticleSummary = {
+  title: string;
+  slug: string;
+  publishedAt: Date;
+};
+
+export type PublicProject = Project & {
+  highlights: ProjectHighlight[];
+  articles?: ProjectArticleSummary[];
+};
+
+export type AdminProjectArticleOption = {
+  id: string;
+  title: string;
+  slug: string;
+};
+
+export async function getAdminProjectArticleOptions(): Promise<
+  AdminProjectArticleOption[]
+> {
+  return getDb()
+    .select({
+      id: posts.id,
+      title: posts.title,
+      slug: posts.slug,
+    })
+    .from(posts)
+    .where(eq(posts.published, true))
+    .orderBy(desc(posts.updatedAt));
+}
+
+async function withProjectArticles<T extends Project>(rows: T[]) {
+  if (!rows.length) return [];
+
+  try {
+    const articleRows = await getDb()
+      .select({
+        projectId: projectPosts.projectId,
+        title: posts.title,
+        slug: posts.slug,
+        publishedAt: posts.publishedAt,
+        displayOrder: projectPosts.displayOrder,
+      })
+      .from(projectPosts)
+      .innerJoin(posts, eq(projectPosts.postId, posts.id))
+      .where(
+        and(
+          inArray(
+            projectPosts.projectId,
+            rows.map((row) => row.id),
+          ),
+          eq(posts.published, true),
+        ),
+      )
+      .orderBy(asc(projectPosts.displayOrder), desc(posts.publishedAt));
+
+    const byProject = new Map<string, ProjectArticleSummary[]>();
+    for (const article of articleRows) {
+      const list = byProject.get(article.projectId) ?? [];
+      list.push({
+        title: article.title,
+        slug: article.slug,
+        publishedAt: article.publishedAt,
+      });
+      byProject.set(article.projectId, list);
+    }
+
+    return rows.map((row) => ({
+      ...row,
+      articles: byProject.get(row.id) ?? [],
+    }));
+  } catch (error) {
+    logServer("error", "query.project_articles_failed", {
+      error: String(error),
+    });
+    return rows.map((row) => ({ ...row, articles: [] }));
+  }
+}
 
 async function withProjectDetails(rows: Project[]): Promise<PublicProject[]> {
   if (!rows.length) return [];
@@ -557,7 +661,12 @@ export async function isReferencedPublicMedia(key: string) {
       db
         .select({ id: projects.id })
         .from(projects)
-        .where(and(eq(projects.iconKey, key), eq(projects.published, true)))
+        .where(
+          and(
+            or(eq(projects.iconKey, key), eq(projects.homepageImageKey, key)),
+            eq(projects.published, true),
+          ),
+        )
         .limit(1),
       db
         .select({ id: nowLinks.id })
@@ -624,7 +733,9 @@ export async function isReferencedManagedObject(key: string) {
       db
         .select({ id: projects.id })
         .from(projects)
-        .where(eq(projects.iconKey, key))
+        .where(
+          or(eq(projects.iconKey, key), eq(projects.homepageImageKey, key)),
+        )
         .limit(1),
       db
         .select({ id: nowLinks.id })
