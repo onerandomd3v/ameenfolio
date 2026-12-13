@@ -13,6 +13,7 @@ type StatCell = {
   // Sits on the value's baseline rather than under it, for a qualifier that
   // belongs to the number itself — the dates the streak actually covers.
   valueNote?: string | null;
+  compactValueNote?: string | null;
   subs?: ReactNode[];
 };
 
@@ -37,17 +38,25 @@ function toTime(date: Date | null | undefined) {
 // "May 1 – May 8", collapsed to "May 1–8" when the streak sits inside one
 // month. The cell has about twenty characters to play with, and repeating the
 // month spends a quarter of them saying nothing.
-function dateRange(start: Date | null, end: Date | null) {
+function dateRange(start: Date | null, end: Date | null, compact = false) {
   const from = toTime(start);
   const to = toTime(end);
   if (from === null || to === null) return null;
 
   const month = utc({ month: "short" });
+  const fromMonth = month.format(from);
+  const toMonth = month.format(to);
   const dayOf = (time: number) => new Date(time).getUTCDate();
 
-  return month.format(from) === month.format(to)
-    ? `${month.format(from)} ${dayOf(from)}–${dayOf(to)}`
-    : `${month.format(from)} ${dayOf(from)} – ${month.format(to)} ${dayOf(to)}`;
+  if (compact) {
+    return fromMonth === toMonth
+      ? `${fromMonth}${dayOf(from)}–${dayOf(to)}`
+      : `${fromMonth}${dayOf(from)}–${toMonth}${dayOf(to)}`;
+  }
+
+  return fromMonth === toMonth
+    ? `${fromMonth} ${dayOf(from)}–${dayOf(to)}`
+    : `${fromMonth} ${dayOf(from)} – ${toMonth} ${dayOf(to)}`;
 }
 
 // Dates arrive from the driver as Date objects, but a malformed row must not be
@@ -80,6 +89,11 @@ export function StatsStrip({
       valueNote: dateRange(
         snapshot?.currentStreakStart ?? null,
         snapshot?.currentStreakEnd ?? null,
+      ),
+      compactValueNote: dateRange(
+        snapshot?.currentStreakStart ?? null,
+        snapshot?.currentStreakEnd ?? null,
+        true,
       ),
       subs: [
         snapshot?.longestStreak ? (
@@ -136,13 +150,14 @@ export function StatsStrip({
           // it — the one line still worth reading at that moment.
           const subs = (cell.subs ?? []).filter(Boolean);
           const valueNote = cell.valueNote;
+          const compactValueNote = cell.compactValueNote;
           const stacked = subs.length > 0 || Boolean(valueNote);
 
           return (
             <div
               key={cell.label}
               className={cn(
-                "flex flex-col bg-card px-4 py-5",
+                "flex flex-col bg-card px-4 py-5 sm:px-3.5",
                 index < 2 && "border-b border-border sm:border-b-0",
                 index % 2 === 0 && "border-r border-border",
                 index === 1 && "sm:border-r sm:border-border",
@@ -168,22 +183,26 @@ export function StatsStrip({
                     : "items-center justify-center text-center",
                 )}
               >
-                {/* One line, note pushed to the right edge of the cell. It used
-                    to wrap: at four across the row has 99px and the pair needed
-                    102, so the date dropped under the figure. A smaller note
-                    and a tighter gap fit it back on the baseline. */}
-                <span className="flex items-baseline gap-x-1 sm:gap-x-1.5">
+                {/* Use the full date while two columns leave room, then a
+                    compact date beside the count in the four-column layout. */}
+                <span className="flex items-baseline gap-x-1 sm:flex-row sm:gap-x-1">
                   <span
                     className={cn(
                       "text-2xl font-medium tabular-nums",
                       cell.value ? "text-foreground" : "text-muted-foreground",
+                      compactValueNote && "sm:text-[21px]",
                     )}
                   >
                     {cell.value ?? "—"}
                   </span>
                   {valueNote ? (
-                    <span className="ml-0 shrink-0 whitespace-nowrap text-[10px] leading-4 text-muted-foreground sm:ml-auto">
+                    <span className="ml-0 shrink-0 whitespace-nowrap text-[10px] leading-4 text-muted-foreground sm:hidden">
                       {valueNote}
+                    </span>
+                  ) : null}
+                  {compactValueNote ? (
+                    <span className="hidden shrink-0 whitespace-nowrap text-[9px] leading-4 text-muted-foreground sm:inline">
+                      {compactValueNote}
                     </span>
                   ) : null}
                 </span>
