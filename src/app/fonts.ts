@@ -1,13 +1,14 @@
-import { Instrument_Serif, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 
-export const inter = Inter({
-  subsets: ["latin"],
+export const inter = localFont({
+  src: "./font-assets/inter-latin-variable.woff2",
+  weight: "100 900",
   display: "swap",
 });
 
-export const instrumentSerif = Instrument_Serif({
+export const instrumentSerif = localFont({
+  src: "./og-assets/InstrumentSerif-Regular.ttf",
   weight: "400",
-  subsets: ["latin"],
   display: "swap",
 });
 
@@ -15,8 +16,8 @@ export const instrumentSerif = Instrument_Serif({
 // the body face rather than merely bolded. Exported under a role name, not a
 // typeface name, so trying a different one is a single-line change here rather
 // than a hunt through the components.
-export const nowFont = Plus_Jakarta_Sans({
-  weight: ["500", "700"],
-  subsets: ["latin"],
+export const nowFont = localFont({
+  src: "./font-assets/plus-jakarta-sans-latin-variable.woff2",
+  weight: "500 700",
   display: "swap",
 });
